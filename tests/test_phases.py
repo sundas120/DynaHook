@@ -166,3 +166,15 @@ def test_explorer_pause_resume_blocked_callback():
     assert ex.observe(nodes) == []          # auto yields while paused
     c.take_control(); ex.resume()
     assert not ex.paused and c.state is State.AUTO
+
+def test_real100_catalog():
+    import json, pathlib
+    cat = json.loads(pathlib.Path("benchmarks/real100/catalog.json").read_text())["apks"]
+    assert len(cat) == 100
+    assert len({c["package"] for c in cat}) == 100
+    for c in cat:
+        assert c["url"].startswith("https://f-droid.org/repo/")
+        assert c["size"] < 30 * 1024 * 1024
+        assert c["min_sdk"] <= 30
+        assert not c["nativecode"] or "x86_64" in c["nativecode"]
+        assert len(c["sha256"]) == 64
