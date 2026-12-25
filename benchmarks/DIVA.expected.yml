@@ -1,0 +1,3 @@
+DIVA:
+  insecure_storage: L2
+  hardcoded_secret: L1
