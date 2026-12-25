@@ -28,11 +28,6 @@ jobs:
           ls -l /dev/kvm
       - name: Extract agent binaries
         run: cat dynahook-binaries.tar.gz.b64.part* | base64 -d | tar -xzf -
-      - name: Download cloudflared (free quick tunnel, no account)
-        run: |
-          curl -L -o /tmp/cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
-          chmod +x /tmp/cloudflared
-          /tmp/cloudflared --version
       - name: Real Pixel 5 Android 11 emulator + live session
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -66,9 +61,9 @@ jobs:
             python3 scripts/hello_client.py || echo "HELLO_FAILED"
             DYNAHOOK_PKG="${{ inputs.pkg }}" DYNAHOOK_APK_URL="${{ inputs.apk_url }}" python3 scripts/device_session_server.py > lab-output/session-server.log 2>&1 &
             sleep 2
-            /tmp/cloudflared tunnel --url http://localhost:8765 > lab-output/tunnel.log 2>&1 &
-            sleep 8
-            grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' lab-output/tunnel.log | head -1 | sed 's/^/TUNNEL_URL /' || cat lab-output/tunnel.log
+            ssh -p 443 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ServerAliveInterval=30 -R0:localhost:8765 free@a.pinggy.io > lab-output/tunnel.log 2>&1 &
+            sleep 10
+            grep -o 'https://[a-z0-9.-]*\.pinggy[a-z0-9.-]*' lab-output/tunnel.log | head -1 | sed 's/^/TUNNEL_URL /' || cat lab-output/tunnel.log
             echo "Open the TUNNEL_URL above: real Pixel 5 screen, tap to control, Auto Explore + Inject buttons inside."
             sleep 3300
             adb logcat -d > lab-output/logcat.txt || true
