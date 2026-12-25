@@ -1,0 +1,16 @@
+module: code_loading
+owasp: M7
+rate_limit_per_sec: 200
+hooks:
+  - class: dalvik.system.DexClassLoader
+    method: <init>
+    capture: args,return,stack
+    redact: sensitive
+  - class: java.lang.System
+    method: loadLibrary
+    capture: args,return,stack
+    redact: sensitive
+  - class: java.lang.Class
+    method: forName
+    capture: args,return,stack
+    redact: sensitive
