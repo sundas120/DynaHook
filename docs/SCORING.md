@@ -53,3 +53,13 @@ Explicit severity/category in the input always wins.
 EPSS/LEV are deterministic local estimates in the spirit of those
 systems — no CVE feed, no trained model, not official FIRST.org
 EPSS or NIST LEV values. CVSS vectors are catalog-derived estimates.
+
+## Dual-catalog v2: AMASA Index
+
+AMASA Index = `round(70*(cvss/10) + 30*B, 1)` (B = business
+criticality 0-1; CVSS 8.1 + B 0.70 = 77.7), identical formula to
+AMASA. N/A when CVSS or B is unknown. Default B rubric and the
+"internal experimental index, not official/calibrated" composite
+label are documented in `docs/DUAL_CATALOG_V2.md`.
+`epss_official`/`lev_official`/`kev` are None unless a verified CVE
+input supplies them.
