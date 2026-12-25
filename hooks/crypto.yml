@@ -1,0 +1,20 @@
+module: crypto
+owasp: M10
+rate_limit_per_sec: 200
+hooks:
+  - class: javax.crypto.Cipher
+    method: getInstance
+    capture: args,return,stack
+    redact: sensitive
+  - class: javax.crypto.Cipher
+    method: doFinal
+    capture: args,return,stack
+    redact: sensitive
+  - class: javax.crypto.spec.SecretKeySpec
+    method: <init>
+    capture: args,return,stack
+    redact: sensitive
+  - class: java.security.MessageDigest
+    method: getInstance
+    capture: args,return,stack
+    redact: sensitive
