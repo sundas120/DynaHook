@@ -11,9 +11,9 @@ on:
         required: false
         default: "owasp.sat.agoat"
       minutes:
-        description: "Session minutes (max 55)"
+        description: "Session minutes (default 55, max 55)"
         required: false
-        default: "30"
+        default: "55"
 jobs:
   device:
     runs-on: ubuntu-latest
@@ -70,7 +70,7 @@ jobs:
             sleep 8
             grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' lab-output/tunnel.log | head -1 | sed 's/^/TUNNEL_URL /' || cat lab-output/tunnel.log
             echo "Open the TUNNEL_URL above: real Pixel 5 screen, tap to control, Auto Explore + Inject buttons inside."
-            sleep 1800
+            sleep 3300
             adb logcat -d > lab-output/logcat.txt || true
             grep -i dynahook lab-output/logcat.txt || true
             adb shell setprop wrap.${{ inputs.pkg }} "" || true
