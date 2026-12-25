@@ -1,0 +1,16 @@
+module: logging
+owasp: M9
+rate_limit_per_sec: 200
+hooks:
+  - class: android.util.Log
+    method: d
+    capture: args,return,stack
+    redact: sensitive
+  - class: android.util.Log
+    method: i
+    capture: args,return,stack
+    redact: sensitive
+  - class: android.util.Log
+    method: e
+    capture: args,return,stack
+    redact: sensitive
