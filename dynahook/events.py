@@ -3,7 +3,7 @@ from __future__ import annotations
 import hashlib, time
 from dataclasses import dataclass, field, asdict
 
-SOURCES = {"agent", "adb", "trigger", "device_apk"}
+SOURCES = {"agent", "adb", "trigger", "device_apk", "user"}
 MAX_VALUE = 512
 
 def _truncate(v):
