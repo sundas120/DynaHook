@@ -17,6 +17,9 @@ class Finding:
     component_name: str = ""
     owasp: str = ""
     severity: str = ""
+    category: str = ""
+    title: str = ""
+    cwe: str = ""
 
     @classmethod
     def from_dict(cls, d):
