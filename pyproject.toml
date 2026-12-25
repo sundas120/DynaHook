@@ -1,0 +1,10 @@
+[build-system]
+requires = ["setuptools"]
+[project]
+name = "dynahook"
+version = "0.1.0"
+description = "Self-built Android dynamic analyzer (FYP)"
+requires-python = ">=3.11"
+dependencies = []
+[project.scripts]
+dynahook = "dynahook.cli:main"
