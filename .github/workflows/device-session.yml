@@ -1,0 +1,90 @@
+name: DynaHook Device Session
+on:
+  workflow_dispatch:
+    inputs:
+      apk_url:
+        description: "APK URL to install"
+        required: false
+        default: "https://github.com/satishpatnayak/MyTest/raw/master/AndroGoat.apk"
+      pkg:
+        description: "Package name"
+        required: false
+        default: "owasp.sat.agoat"
+      minutes:
+        description: "Session minutes (max 55)"
+        required: false
+        default: "30"
+jobs:
+  device:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+      - name: Extract agent binaries
+        run: cat dynahook-binaries.tar.gz.b64.part* | base64 -d | tar -xzf -
+      - name: Download cloudflared (free quick tunnel, no account)
+        run: |
+          curl -L -o /tmp/cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
+          chmod +x /tmp/cloudflared
+          /tmp/cloudflared --version
+      - name: Real Pixel 5 Android 11 emulator + live session
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: |
+            adb devices
+            adb shell getprop ro.build.version.release
+            adb shell wm size
+            adb root || true
+            adb shell setenforce 0 || true
+            curl -L -o /tmp/app.apk "${{ inputs.apk_url }}"
+            adb install -r /tmp/app.apk
+            mkdir -p lab-output
+            adb push dist/x86_64/libdynahook.so /data/local/tmp/libdynahook.so
+            adb shell chmod 755 /data/local/tmp/libdynahook.so
+            adb shell chcon u:object_r:system_file:s0 /data/local/tmp/libdynahook.so || true
+            printf '#!/system/bin/sh\nexport LD_PRELOAD=/data/local/tmp/libdynahook.so\nexec "$@"\n' > /tmp/dynahook_wrap.sh
+            adb push /tmp/dynahook_wrap.sh /data/local/tmp/dynahook_wrap.sh
+            adb shell chmod 755 /data/local/tmp/dynahook_wrap.sh
+            adb shell chcon u:object_r:system_file:s0 /data/local/tmp/dynahook_wrap.sh || true
+            adb shell setprop wrap.${{ inputs.pkg }} /data/local/tmp/dynahook_wrap.sh
+            adb forward tcp:27183 localabstract:dynahook_agent
+            adb shell am force-stop ${{ inputs.pkg }} || true
+            adb shell monkey -p ${{ inputs.pkg }} -c android.intent.category.LAUNCHER 1 || true
+            sleep 5
+            python3 scripts/hello_client.py || echo "HELLO_FAILED"
+            DYNAHOOK_PKG="${{ inputs.pkg }}" DYNAHOOK_APK_URL="${{ inputs.apk_url }}" python3 scripts/device_session_server.py > lab-output/session-server.log 2>&1 &
+            sleep 2
+            /tmp/cloudflared tunnel --url http://localhost:8765 > lab-output/tunnel.log 2>&1 &
+            sleep 8
+            grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' lab-output/tunnel.log | head -1 | sed 's/^/TUNNEL_URL /' || cat lab-output/tunnel.log
+            echo "Open the TUNNEL_URL above: real Pixel 5 screen, tap to control, Auto Explore + Inject buttons inside."
+            MINUTES="${{ inputs.minutes }}"
+            if [ "$MINUTES" -gt 55 ]; then MINUTES=55; fi
+            END=$(( $(date +%s) + MINUTES * 60 ))
+            while [ "$(date +%s)" -lt "$END" ]; do
+              adb shell screencap -p /sdcard/screen.png || true
+              adb pull /sdcard/screen.png lab-output/screen.png || true
+              sleep 60
+            done
+            adb logcat -d > lab-output/logcat.txt || true
+            grep -i dynahook lab-output/logcat.txt || true
+            adb shell setprop wrap.${{ inputs.pkg }} "" || true
+      - name: Upload session output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dynahook-device-session
+          path: lab-output/
+          if-no-files-found: ignore
