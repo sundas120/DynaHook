@@ -45,9 +45,9 @@ exploit evidence, L2/L3) takes a group out of the exclusion.
   criticality in [0, 1]. Example: CVSS 8.1, B 0.70 → **77.7**.
   **N/A (`None`) when CVSS or B is unknown** — never fabricated.
 - Default B rubric (configurable via `criticality_rubric` /
-  explicit `business_criticality`): category base AUTH .90, NETWORK .85,
-  STORAGE .80, CRYPTO .75, CODE .70, PLATFORM .65, PRIVACY .60,
-  RESILIENCE .40; severity adjustment CRITICAL +.10, HIGH +.05,
+  explicit `business_criticality`): category base AUTH .85, NETWORK .80,
+  STORAGE .75, CRYPTO .75, CODE .70, PLATFORM .65, PRIVACY .70,
+  RESILIENCE .45; severity adjustment CRITICAL +.10, HIGH +.05,
   MEDIUM 0, LOW −.10, INFO −.20; clamped to [0.05, 1.0]. This rubric
   is a documented local default, not a measured business value.
 - The legacy composite remains, labelled **"internal experimental
