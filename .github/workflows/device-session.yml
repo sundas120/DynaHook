@@ -70,14 +70,7 @@ jobs:
             sleep 8
             grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' lab-output/tunnel.log | head -1 | sed 's/^/TUNNEL_URL /' || cat lab-output/tunnel.log
             echo "Open the TUNNEL_URL above: real Pixel 5 screen, tap to control, Auto Explore + Inject buttons inside."
-            MINUTES="${{ inputs.minutes }}"
-            if [ "$MINUTES" -gt 55 ]; then MINUTES=55; fi
-            END=$(( $(date +%s) + MINUTES * 60 ))
-            while [ "$(date +%s)" -lt "$END" ]; do
-              adb shell screencap -p /sdcard/screen.png || true
-              adb pull /sdcard/screen.png lab-output/screen.png || true
-              sleep 60
-            done
+            sleep 1800
             adb logcat -d > lab-output/logcat.txt || true
             grep -i dynahook lab-output/logcat.txt || true
             adb shell setprop wrap.${{ inputs.pkg }} "" || true
