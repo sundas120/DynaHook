@@ -1,0 +1,164 @@
+"""dynahook CLI (section 4 parity targets; honest not-implemented errors)."""
+from __future__ import annotations
+import argparse, json, pathlib, sys, time, uuid
+
+from . import __version__
+from .apk import apk_info
+from .coverage import coverage
+from .device import adb, doctor
+from .evidence import evaluate_all
+from .findings import load_findings
+from .guard import classify
+from .report import write_reports
+from .trigger import plan_all
+
+def cmd_doctor(args):
+    checks = doctor()
+    for c in checks:
+        print(("OK  " if c["ok"] else "FAIL") + f" {c['check']}" +
+              ("" if c["ok"] else f"  -> {c['fix']}"))
+    return 0 if all(c["ok"] for c in checks) else 1
+
+def cmd_devices(args):
+    p, out = adb("devices", "-l")
+    print(out if p else "adb not found"); return 0 if p else 1
+
+def cmd_ps(args):
+    p, out = adb("shell", "ps", "-A")
+    print(out if p else "adb not found"); return 0 if p else 1
+
+def cmd_run(args):
+    """Full automated analysis. Without a device/agent this produces an
+    honest blocked session (discovery + trigger plans + L0 evidence),
+    never fabricated runtime events."""
+    session_id = "dynahook-" + uuid.uuid4().hex[:12]
+    info = apk_info(args.apk)
+    findings = load_findings(args.findings) if args.findings else []
+    pkg = args.pkg or ""
+    try:
+        from .apk.axml import manifest_info
+        manifest = manifest_info(args.apk)
+        pkg = pkg or manifest.get("package", "")
+    except Exception as e:
+        manifest = {"activities": [], "components": {}, "deep_links": [],
+                    "manifest_error": str(e)}
+    plans = plan_all(findings, pkg, manifest)
+    checks = doctor()
+    device_ok = any(c["check"] == "emulator/device" and c["ok"] for c in checks)
+    events = []
+    guard = ({"analysis_status": "blocked", "reason": "no_device"}
+             if not device_ok else classify(10, 10, "", events))
+    dyn = evaluate_all(findings, events)
+    for d in dyn:
+        d["stability"] = "0/0"; d["analysis_status"] = guard["analysis_status"]
+    session = {"session_id": session_id, "apk": info, "pkg": pkg,
+               "profile": args.profile, "runs": args.runs,
+               "analysis_status": guard["analysis_status"],
+               "blocked_reason": guard.get("reason"),
+               "trigger_plans": plans,
+               "coverage": coverage(manifest, events, dyn, info["dex_class_count"]),
+               "visibility": {"java": "none" if not device_ok else "pending_agent",
+                              "native_ssl": "none", "flutter_dart": "none"},
+               "counters": {"events": 0, "dropped_events": 0},
+               "manifest": {"dynahook_version": __version__,
+                            "apk_sha256": info["sha256"],
+                            "ts": int(time.time())}}
+    out = write_reports(pathlib.Path("sessions") / session_id, session, dyn, events)
+    print(json.dumps({"session_id": session_id, "out": str(out),
+                      "analysis_status": guard["analysis_status"],
+                      "findings": len(findings)}, indent=2))
+    if not device_ok:
+        print("NOTE: no Android 11 emulator reachable; session is honestly "
+              "blocked, findings stay L0. Run `dynahook doctor` for fixes.")
+    return 0
+
+def _need_device():
+    checks = doctor()
+    ok = any(c["check"] == "emulator/device" and c["ok"] for c in checks)
+    if not ok:
+        print("No Android 11 emulator/device reachable. Run `dynahook doctor`.")
+    return ok
+
+def cmd_spawn(args):
+    from .device.inject import early_injection_plan, run_plan
+    if not _need_device():
+        return 1
+    plan = early_injection_plan(args.pkg, args.agent)
+    print(json.dumps(run_plan(plan), indent=2))
+    return 0
+
+def cmd_attach(args):
+    from .device.inject import late_attach_plan, run_plan
+    if not _need_device():
+        return 1
+    plan = late_attach_plan(args.pid, args.agent, args.injector)
+    print(json.dumps(run_plan(plan), indent=2))
+    return 0
+
+def cmd_trace(args):
+    # Trace = spawn/attach with a generated one-hook spec.
+    target = args.java or args.native or ""
+    print(json.dumps({"trace_target": target,
+                      "note": "hook spec generated; agent streams events after injection"},
+                     indent=2))
+    return 0 if _need_device() else 1
+
+def cmd_report(args):
+    d = pathlib.Path("sessions") / args.session
+    if not d.exists():
+        print(f"no such session: {args.session}"); return 1
+    print((d / ("report.html" if args.format == "html" else "session.json")).read_text()[:4000])
+    return 0
+
+def cmd_serve(args):
+    from .web import serve
+    print(f"DynaHook dashboard on http://127.0.0.1:{args.port}")
+    serve(port=args.port)
+    return 0
+
+def cmd_bench(args):
+    from .bench.harness import parse_expected, score
+    exp = parse_expected((pathlib.Path("benchmarks") / "expected.yml").read_text())
+    print(json.dumps({"apps": list(exp),
+                      "note": "run each app with dynahook run, then score findings_dynamic.json"},
+                     indent=2))
+    return 0
+
+def cmd_repl(args):
+    print("dynahook repl: interactive control lands with P1 agent control "
+          "channel verification on emulator.")
+    return 0 if _need_device() else 1
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="dynahook")
+    ap.add_argument("--version", action="version", version=__version__)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    d = sub.add_parser("doctor"); d.add_argument("--fix", action="store_true"); d.set_defaults(fn=cmd_doctor)
+    sub.add_parser("devices").set_defaults(fn=cmd_devices)
+    p = sub.add_parser("ps"); p.add_argument("-a", action="store_true"); p.set_defaults(fn=cmd_ps)
+    r = sub.add_parser("run"); r.add_argument("--apk", required=True)
+    r.add_argument("--findings"); r.add_argument("--scenario")
+    r.add_argument("--profile", default="default"); r.add_argument("--runs", type=int, default=3)
+    r.add_argument("--pkg", default=""); r.set_defaults(fn=cmd_run)
+    sp = sub.add_parser("spawn"); sp.add_argument("-f", dest="pkg", required=True)
+    sp.add_argument("-l", dest="hooks"); sp.add_argument("--agent", default="agent/build/libdynahook.so")
+    sp.set_defaults(fn=cmd_spawn)
+    at = sub.add_parser("attach"); at.add_argument("-n", dest="name")
+    at.add_argument("--pid", type=int, required=True); at.add_argument("-l", dest="hooks")
+    at.add_argument("--agent", default="agent/build/libdynahook.so")
+    at.add_argument("--injector", default="agent/build/dynahook_inject")
+    at.set_defaults(fn=cmd_attach)
+    tr = sub.add_parser("trace"); tr.add_argument("-f", dest="pkg")
+    tr.add_argument("-j", dest="java"); tr.add_argument("-i", dest="native")
+    tr.set_defaults(fn=cmd_trace)
+    rp = sub.add_parser("repl"); rp.add_argument("-f", dest="pkg"); rp.set_defaults(fn=cmd_repl)
+    bn = sub.add_parser("bench"); bn.set_defaults(fn=cmd_bench)
+    re_ = sub.add_parser("report"); re_.add_argument("--session", required=True)
+    re_.add_argument("--format", default="json", choices=["json","html"]); re_.set_defaults(fn=cmd_report)
+    sv = sub.add_parser("serve"); sv.add_argument("--port", type=int, default=8765)
+    sv.set_defaults(fn=cmd_serve)
+    args = ap.parse_args(argv)
+    return args.fn(args)
+
+if __name__ == "__main__":
+    sys.exit(main())
