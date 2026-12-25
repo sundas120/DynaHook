@@ -39,12 +39,60 @@ def tap_command(node):
 class Explorer:
     """Depth-first exploration plan over observed UI states (host logic;
     device execution feeds dumps in). Fixed seed => repeatable."""
-    def __init__(self, max_depth=6, max_states=200):
+    def __init__(self, max_depth=6, max_states=200, control=None,
+                 on_blocked=None):
         self.max_depth, self.max_states = max_depth, max_states
         self.visited = set(); self.actions = []
+        # Manual-control integration: when the app blocks auto
+        # exploration, pause and hand over to the user; resume after.
+        self.control = control
+        self.on_blocked = on_blocked
+        self.paused = False
+        self.blocked_reason = None
+        self._repeat_states = 0
+
+    def pause(self, reason="manual"):
+        self.paused = True
+        self.blocked_reason = reason
+        if self.control is not None:
+            try:
+                self.control.blocked(reason)
+            except Exception:
+                pass
+        if self.on_blocked is not None:
+            self.on_blocked(reason)
+        return self.paused
+
+    def resume(self):
+        self.paused = False
+        self.blocked_reason = None
+        self._repeat_states = 0
+        if self.control is not None:
+            try:
+                self.control.resume_auto()
+            except Exception:
+                pass
+        return self.paused
+
+    def check_blocked(self, logcat_text="", ui_text="", died_early=False):
+        """Detect a block; pause + notify. Returns reason or None."""
+        from ..manual import detect_blocked
+        reason = detect_blocked(logcat_text, ui_text, died_early=died_early,
+                                no_progress=self._repeat_states >= 3)
+        if reason:
+            self.pause(reason)
+        return reason
     def observe(self, nodes, depth=0):
+        if self.paused:
+            return []
         h = state_hash(nodes)
-        if h in self.visited or depth > self.max_depth or len(self.visited) >= self.max_states:
+        if h in self.visited:
+            self._repeat_states += 1
+            if self._repeat_states >= 3:
+                self.check_blocked()
+            return []
+        self._repeat_states = 0
+        if depth > self.max_depth or len(self.visited) >= self.max_states:
             return []
         self.visited.add(h)
         plan = []
