@@ -1,0 +1,390 @@
+{
+  "generated": "2026-12-25",
+  "purpose": "AMASA/DynaHook FYP benchmark lab apps only (intentionally vulnerable / open-source training). APKs stored locally in ~/workspace/benchmark-apks, NOT committed to git.",
+  "apks": [
+    {
+      "name": "DIVA (diva-beta)",
+      "file": "DIVA-diva-beta.apk",
+      "source_url": "https://raw.githubusercontent.com/kriware/vulnerable_mobile_apps/master/Android/diva-beta.apk",
+      "source_note": "MIRROR (kriware collection). Official payatu/diva-android repo has no APK/release; official Payatu tar.gz URL found in search returned HTTP 404 on 2026-12-25.",
+      "size_bytes": 1502294,
+      "sha256": "5cefc51fce9bd760b92ab2340477f4dda84b4ae0c5d04a8c9493e4fe34fab7c5",
+      "package": "jakhar.aseem.diva"
+    },
+    {
+      "name": "OVAA 1.0.0 (app-debug)",
+      "file": "OVAA-1.0.0-app-debug.apk",
+      "source_url": "https://github.com/oversecured/ovaa/releases/download/1.0.0/app-debug.apk",
+      "source_note": "Official oversecured/ovaa release 1.0.0. Release 2.0.0 exists but has no APK assets.",
+      "size_bytes": 5538628,
+      "sha256": "073d87a2bcbfcd539146854681d4968960dbee0209673b17cdbe1aaed6705233",
+      "package": "oversecured.ovaa",
+      "analyzer_reported_package": "androidx.startup (WRONG: manifest-string heuristic picked androidx.startup; corrected from AndroidManifest.xml strings)"
+    },
+    {
+      "name": "InsecureBankv2 v3",
+      "file": "InsecureBankv2-v3.apk",
+      "source_url": "https://github.com/dineshshetty/Android-InsecureBankv2/releases/download/v3/InsecureBankv2.apk",
+      "source_note": "Official release v3.",
+      "size_bytes": 3632378,
+      "sha256": "771cdae4693b7f33df702074bf9a0dfb6e38bebdbeb74cfd202314d73a516d9e",
+      "package": "com.android.insecurebankv2"
+    },
+    {
+      "name": "InsecureShop v1.0",
+      "file": "InsecureShop-v1.0.apk",
+      "source_url": "https://github.com/optiv/InsecureShop/releases/download/v1.0/InsecureShop.apk",
+      "source_note": "Official optiv/InsecureShop release v1.0 (repo archived; development moved to hax0rgb/InsecureShop).",
+      "size_bytes": 4754534,
+      "sha256": "a83298ae4a37fcab8101e8b41e513dd2199af71a94ea537d556a318e07d4d1bd",
+      "package": "com.insecureshop"
+    },
+    {
+      "name": "AndroGoat v2.0.1",
+      "file": "AndroGoat-v2.0.1.apk",
+      "source_url": "https://github.com/satishpatnayak/AndroGoat/releases/download/v2.0.1/AndroGoat.apk",
+      "source_note": "Official release v2.0.1.",
+      "size_bytes": 7100535,
+      "sha256": "3e6f6b538b82874dd94c0d8cdadd69ba54d49b59d2c7eb055073892e8a4fc0e0",
+      "package": "owasp.sat.agoat",
+      "analyzer_reported_package": "androidx.startup (WRONG: manifest-string heuristic picked androidx.startup; corrected from AndroidManifest.xml strings)"
+    },
+    {
+      "name": "allsafe v1.6",
+      "file": "allsafe-v1.6.apk",
+      "source_url": "https://github.com/t0thkr1s/allsafe-android/releases/download/v.1.6/allsafe.apk",
+      "source_note": "Official t0thkr1s/allsafe-android release tag v.1.6.",
+      "size_bytes": 10890791,
+      "sha256": "d6792d6634a033f048f935f1269179d3c27b859c4c34b1e9e5b008a88375efd9",
+      "package": "infosecadventures.allsafe",
+      "analyzer_reported_package": "androidx.startup (WRONG: manifest-string heuristic picked androidx.startup; corrected from AndroidManifest.xml strings)"
+    },
+    {
+      "name": "UnCrackable Level 1",
+      "file": "UnCrackable-Level1.apk",
+      "source_url": "https://github.com/OWASP/owasp-mastg/raw/master/Crackmes/Android/Level_01/UnCrackable-Level1.apk",
+      "source_note": "Official OWASP MASTG crackmes path.",
+      "size_bytes": 66651,
+      "sha256": "1da8bf57d266109f9a07c01bf7111a1975ce01f190b9d914bcd3ae3dbef96f21",
+      "package": "owasp.mstg.uncrackable1"
+    },
+    {
+      "name": "Ghera Crypto/BlockCipher-ECB-InformationExposure-Lean (benign)",
+      "file": "ghera-sample/BlockCipher-ECB-InformationExposure-Lean-benign.apk",
+      "source_url": "https://bitbucket.org/secure-it-i/android-app-vulnerability-benchmarks/raw/master/Crypto/BlockCipher-ECB-InformationExposure-Lean/Benign/BlockCipher-ECB-InformationExposure-Lean-benign.apk",
+      "size_bytes": 971340,
+      "sha256": "6b5631ecb256b661289f367c9a595e89b71f2b76a856138e05f62c405434d10a",
+      "package": "edu.ksu.cs.benign",
+      "lfs_oid_match": true
+    },
+    {
+      "name": "Ghera Crypto/BlockCipher-ECB-InformationExposure-Lean (secure)",
+      "file": "ghera-sample/BlockCipher-ECB-InformationExposure-Lean-secure.apk",
+      "source_url": "https://bitbucket.org/secure-it-i/android-app-vulnerability-benchmarks/raw/master/Crypto/BlockCipher-ECB-InformationExposure-Lean/Secure/BlockCipher-ECB-InformationExposure-Lean-secure.apk",
+      "size_bytes": 971205,
+      "sha256": "34b15639475e304027b4e46d538b039b090217ba1386a0300e49593abeeecd51",
+      "package": "edu.ksu.cs.benign",
+      "lfs_oid_match": true
+    },
+    {
+      "name": "Ghera Crypto/BlockCipher-NonRandomIV-InformationExposure-Lean (benign)",
+      "file": "ghera-sample/BlockCipher-NonRandomIV-InformationExposure-Lean-benign.apk",
+      "source_url": "https://bitbucket.org/secure-it-i/android-app-vulnerability-benchmarks/raw/master/Crypto/BlockCipher-NonRandomIV-InformationExposure-Lean/Benign/BlockCipher-NonRandomIV-InformationExposure-Lean-benign.apk",
+      "size_bytes": 972006,
+      "sha256": "b60d056c35309dd0b81fbbcb4940b2adce23c3d2add6c87fc910170b80bb8e9b",
+      "package": "edu.ksu.cs.benign",
+      "lfs_oid_match": true
+    },
+    {
+      "name": "Ghera Crypto/BlockCipher-NonRandomIV-InformationExposure-Lean (secure)",
+      "file": "ghera-sample/BlockCipher-NonRandomIV-InformationExposure-Lean-secure.apk",
+      "source_url": "https://bitbucket.org/secure-it-i/android-app-vulnerability-benchmarks/raw/master/Crypto/BlockCipher-NonRandomIV-InformationExposure-Lean/Secure/BlockCipher-NonRandomIV-InformationExposure-Lean-secure.apk",
+      "size_bytes": 971292,
+      "sha256": "d46b5c6e9f44d5b5fb02c51bfab542de110eef19fcdb076a77e951f57dc42e48",
+      "package": "edu.ksu.cs.benign",
+      "lfs_oid_match": true
+    },
+    {
+      "name": "Ghera Crypto/ConstantKey-ForgeryAttack-Lean (benign)",
+      "file": "ghera-sample/ConstantKey-ForgeryAttack-Lean-benign.apk",
+      "source_url": "https://bitbucket.org/secure-it-i/android-app-vulnerability-benchmarks/raw/master/Crypto/ConstantKey-ForgeryAttack-Lean/Benign/ConstantKey-ForgeryAttack-Lean-benign.apk",
+      "size_bytes": 970738,
+      "sha256": "6ca0d0150448b93350f3ed9a07fecbba968a74eeb792f877c09c846dd0efe30d",
+      "package": "edu.ksu.cs.benign",
+      "lfs_oid_match": true
+    },
+    {
+      "name": "Ghera Crypto/ConstantKey-ForgeryAttack-Lean (secure)",
+      "file": "ghera-sample/ConstantKey-ForgeryAttack-Lean-secure.apk",
+      "source_url": "https://bitbucket.org/secure-it-i/android-app-vulnerability-benchmarks/raw/master/Crypto/ConstantKey-ForgeryAttack-Lean/Secure/ConstantKey-ForgeryAttack-Lean-secure.apk",
+      "size_bytes": 970995,
+      "sha256": "d1dbfab11249072c3c787015b8015e17b62400be7504204dea9cb94796fd165b",
+      "package": "edu.ksu.cs.benign",
+      "lfs_oid_match": true
+    },
+    {
+      "name": "Ghera Crypto/PBE-ConstantSalt-InformationExposure-Lean (benign)",
+      "file": "ghera-sample/PBE-ConstantSalt-InformationExposure-Lean-benign.apk",
+      "source_url": "https://bitbucket.org/secure-it-i/android-app-vulnerability-benchmarks/raw/master/Crypto/PBE-ConstantSalt-InformationExposure-Lean/Benign/PBE-ConstantSalt-InformationExposure-Lean-benign.apk",
+      "size_bytes": 972912,
+      "sha256": "2fb6f85585ffc05e9bbc290b883a99239ea70b510a3c8077843c7b6d57776279",
+      "package": "edu.ksu.cs.benign",
+      "lfs_oid_match": true
+    },
+    {
+      "name": "Ghera Crypto/PBE-ConstantSalt-InformationExposure-Lean (secure)",
+      "file": "ghera-sample/PBE-ConstantSalt-InformationExposure-Lean-secure.apk",
+      "source_url": "https://bitbucket.org/secure-it-i/android-app-vulnerability-benchmarks/raw/master/Crypto/PBE-ConstantSalt-InformationExposure-Lean/Secure/PBE-ConstantSalt-InformationExposure-Lean-secure.apk",
+      "size_bytes": 972067,
+      "sha256": "b784bf86ce5e2a7f9ce42ef6bd3a1aadfdf5b8917479e2f4a472ce45a7d29cb3",
+      "package": "edu.ksu.cs.benign",
+      "lfs_oid_match": true
+    },
+    {
+      "name": "Ghera Networking/IncorrectHostNameVerification-MITM-Lean (benign)",
+      "file": "ghera-sample/IncorrectHostNameVerification-MITM-Lean-benign.apk",
+      "source_url": "https://bitbucket.org/secure-it-i/android-app-vulnerability-benchmarks/raw/master/Networking/IncorrectHostNameVerification-MITM-Lean/Benign/IncorrectHostNameVerification-MITM-Lean-benign.apk",
+      "size_bytes": 1079595,
+      "sha256": "d107ada1507e85c10bde5beb5dd687dfe6edcdd2c48a38fa23b11a0b98cfdebe",
+      "package": "edu.ksu.cs.benign",
+      "lfs_oid_match": true
+    },
+    {
+      "name": "Ghera Networking/IncorrectHostNameVerification-MITM-Lean (secure)",
+      "file": "ghera-sample/IncorrectHostNameVerification-MITM-Lean-secure.apk",
+      "source_url": "https://bitbucket.org/secure-it-i/android-app-vulnerability-benchmarks/raw/master/Networking/IncorrectHostNameVerification-MITM-Lean/Secure/IncorrectHostNameVerification-MITM-Lean-secure.apk",
+      "size_bytes": 970361,
+      "sha256": "b34eb8b7e576cff51bfd9de9abff84d91e3359f518573c2e6f2e2aeffe6e3e98",
+      "package": "edu.ksu.cs.benign",
+      "lfs_oid_match": true
+    },
+    {
+      "name": "Ghera Networking/CheckValidity-InformationExposure-Lean (benign)",
+      "file": "ghera-sample/CheckValidity-InformationExposure-Lean-benign.apk",
+      "source_url": "https://bitbucket.org/secure-it-i/android-app-vulnerability-benchmarks/raw/master/Networking/CheckValidity-InformationExposure-Lean/Benign/CheckValidity-InformationExposure-Lean-benign.apk",
+      "size_bytes": 1079572,
+      "sha256": "5a4779bc254c19dffb5370bfce4f12d44daf35ba7fa52ff8c0676c254e06bba7",
+      "package": "edu.ksu.cs.benign",
+      "lfs_oid_match": true
+    },
+    {
+      "name": "Ghera Networking/CheckValidity-InformationExposure-Lean (secure)",
+      "file": "ghera-sample/CheckValidity-InformationExposure-Lean-secure.apk",
+      "source_url": "https://bitbucket.org/secure-it-i/android-app-vulnerability-benchmarks/raw/master/Networking/CheckValidity-InformationExposure-Lean/Secure/CheckValidity-InformationExposure-Lean-secure.apk",
+      "size_bytes": 971442,
+      "sha256": "b84ffdd09c351f4e7de110c4955a0c989332d04a4874332f5b75d2ca51b61a2f",
+      "package": "edu.ksu.cs.benign",
+      "lfs_oid_match": true
+    },
+    {
+      "name": "Ghera Web/WebViewIgnoreSSLWarning-MITM-Lean (benign)",
+      "file": "ghera-sample/WebViewIgnoreSSLWarning-MITM-Lean-benign.apk",
+      "source_url": "https://bitbucket.org/secure-it-i/android-app-vulnerability-benchmarks/raw/master/Web/WebViewIgnoreSSLWarning-MITM-Lean/Benign/WebViewIgnoreSSLWarning-MITM-Lean-benign.apk",
+      "size_bytes": 1076887,
+      "sha256": "b25f3fa0a270bd87bbbae492e04efa4c365a4db0f065ad792dc7c6f4f614af6c",
+      "package": "edu.ksu.cs.benign",
+      "lfs_oid_match": true
+    },
+    {
+      "name": "Ghera Web/WebViewIgnoreSSLWarning-MITM-Lean (secure)",
+      "file": "ghera-sample/WebViewIgnoreSSLWarning-MITM-Lean-secure.apk",
+      "source_url": "https://bitbucket.org/secure-it-i/android-app-vulnerability-benchmarks/raw/master/Web/WebViewIgnoreSSLWarning-MITM-Lean/Secure/WebViewIgnoreSSLWarning-MITM-Lean-secure.apk",
+      "size_bytes": 968781,
+      "sha256": "ec96a9f03a458a88025d819841cb5342ce14b41d48e9f38260d5caa28815717a",
+      "package": "edu.ksu.cs.benign",
+      "lfs_oid_match": true
+    },
+    {
+      "name": "Ghera Web/WebViewAllowFileAccess-UnauthorizedFileAccess-Lean (benign)",
+      "file": "ghera-sample/WebViewAllowFileAccess-UnauthorizedFileAccess-Lean-benign.apk",
+      "source_url": "https://bitbucket.org/secure-it-i/android-app-vulnerability-benchmarks/raw/master/Web/WebViewAllowFileAccess-UnauthorizedFileAccess-Lean/Benign/WebViewAllowFileAccess-UnauthorizedFileAccess-Lean-benign.apk",
+      "size_bytes": 967866,
+      "sha256": "c7d545f102ffe737e09f9003f72d0402e4b075e6182ab8df36ea4a8a3de1e26c",
+      "package": "edu.ksu.cs.benign",
+      "lfs_oid_match": true
+    },
+    {
+      "name": "Ghera Web/WebViewAllowFileAccess-UnauthorizedFileAccess-Lean (secure)",
+      "file": "ghera-sample/WebViewAllowFileAccess-UnauthorizedFileAccess-Lean-secure.apk",
+      "source_url": "https://bitbucket.org/secure-it-i/android-app-vulnerability-benchmarks/raw/master/Web/WebViewAllowFileAccess-UnauthorizedFileAccess-Lean/Secure/WebViewAllowFileAccess-UnauthorizedFileAccess-Lean-secure.apk",
+      "size_bytes": 967926,
+      "sha256": "e997d66b222bce0b2004264cdbc708f998417a47994c67429303adc741290912",
+      "package": "edu.ksu.cs.benign",
+      "lfs_oid_match": true
+    },
+    {
+      "name": "Ghera Web/JavaScriptExecution-CodeInjection-Lean (benign)",
+      "file": "ghera-sample/JavaScriptExecution-CodeInjection-Lean-benign.apk",
+      "source_url": "https://bitbucket.org/secure-it-i/android-app-vulnerability-benchmarks/raw/master/Web/JavaScriptExecution-CodeInjection-Lean/Benign/JavaScriptExecution-CodeInjection-Lean-benign.apk",
+      "size_bytes": 968331,
+      "sha256": "e1dc2b355da327d314c48de2227659392c610bde9b758e775e873e0a5ab45109",
+      "package": "edu.ksu.cs.benign",
+      "lfs_oid_match": true
+    },
+    {
+      "name": "Ghera Web/JavaScriptExecution-CodeInjection-Lean (secure)",
+      "file": "ghera-sample/JavaScriptExecution-CodeInjection-Lean-secure.apk",
+      "source_url": "https://bitbucket.org/secure-it-i/android-app-vulnerability-benchmarks/raw/master/Web/JavaScriptExecution-CodeInjection-Lean/Secure/JavaScriptExecution-CodeInjection-Lean-secure.apk",
+      "size_bytes": 969027,
+      "sha256": "53dd044a364b47414a3134b6d687991a78b6d46798bf583927d763f222d18116",
+      "package": "edu.ksu.cs.benign",
+      "lfs_oid_match": true
+    },
+    {
+      "name": "Ghera Storage/SQLlite-SQLInjection-Lean (benign)",
+      "file": "ghera-sample/SQLlite-SQLInjection-Lean-benign.apk",
+      "source_url": "https://bitbucket.org/secure-it-i/android-app-vulnerability-benchmarks/raw/master/Storage/SQLlite-SQLInjection-Lean/Benign/SQLlite-SQLInjection-Lean-benign.apk",
+      "size_bytes": 970758,
+      "sha256": "96bc5a5776c4753e8107f2b4dd3f6c65052f7d3b24c7841bcd3f55bf1f00b82c",
+      "package": "edu.ksu.cs.benign",
+      "lfs_oid_match": true
+    },
+    {
+      "name": "Ghera Storage/SQLlite-SQLInjection-Lean (secure)",
+      "file": "ghera-sample/SQLlite-SQLInjection-Lean-secure.apk",
+      "source_url": "https://bitbucket.org/secure-it-i/android-app-vulnerability-benchmarks/raw/master/Storage/SQLlite-SQLInjection-Lean/Secure/SQLlite-SQLInjection-Lean-secure.apk",
+      "size_bytes": 1040060,
+      "sha256": "7d725aef053443c28dea2e43777e8e0d2b2442a07522b3c4415e70f30ba70bed",
+      "package": "edu.ksu.cs.benign",
+      "lfs_oid_match": true
+    },
+    {
+      "name": "Ghera Storage/ExternalStorage-InformationLeak-Lean (benign)",
+      "file": "ghera-sample/ExternalStorage-InformationLeak-Lean-benign.apk",
+      "source_url": "https://bitbucket.org/secure-it-i/android-app-vulnerability-benchmarks/raw/master/Storage/ExternalStorage-InformationLeak-Lean/Benign/ExternalStorage-InformationLeak-Lean-benign.apk",
+      "size_bytes": 1697273,
+      "sha256": "a5ce4b18477867d0063fb6ef05ca3c0422842c202ba250f74d0229fa91a48a1e",
+      "package": "edu.ksu.cs.benign",
+      "lfs_oid_match": true
+    },
+    {
+      "name": "Ghera Storage/ExternalStorage-InformationLeak-Lean (secure)",
+      "file": "ghera-sample/ExternalStorage-InformationLeak-Lean-secure.apk",
+      "source_url": "https://bitbucket.org/secure-it-i/android-app-vulnerability-benchmarks/raw/master/Storage/ExternalStorage-InformationLeak-Lean/Secure/ExternalStorage-InformationLeak-Lean-secure.apk",
+      "size_bytes": 1588740,
+      "sha256": "441742744e8ca0d496b36ee1a6b081f4aa57134afd4c3424abad93fdf52e5983",
+      "package": "edu.ksu.cs.benign",
+      "lfs_oid_match": true
+    },
+    {
+      "name": "Ghera System/ClipboardUse-InformationExposure-Lean (benign)",
+      "file": "ghera-sample/ClipboardUse-InformationExposure-Lean-benign.apk",
+      "source_url": "https://bitbucket.org/secure-it-i/android-app-vulnerability-benchmarks/raw/master/System/ClipboardUse-InformationExposure-Lean/Benign/ClipboardUse-InformationExposure-Lean-benign.apk",
+      "size_bytes": 1006577,
+      "sha256": "821eb8c3210c22ab33e07c1721ae19ffe051193944c5244c026f0741253a7ed0",
+      "package": "edu.ksu.cs.benign",
+      "lfs_oid_match": true
+    },
+    {
+      "name": "Ghera System/ClipboardUse-InformationExposure-Lean (secure)",
+      "file": "ghera-sample/ClipboardUse-InformationExposure-Lean-secure.apk",
+      "source_url": "https://bitbucket.org/secure-it-i/android-app-vulnerability-benchmarks/raw/master/System/ClipboardUse-InformationExposure-Lean/Secure/ClipboardUse-InformationExposure-Lean-secure.apk",
+      "size_bytes": 967937,
+      "sha256": "f72ca61f4d8222f3357bd22c4bdfb150133355407dda98ed9a497b5ab054e697",
+      "package": "edu.ksu.cs.benign",
+      "lfs_oid_match": true
+    },
+    {
+      "name": "Ghera System/DynamicCodeLoading-CodeInjection-Lean (benign)",
+      "file": "ghera-sample/DynamicCodeLoading-CodeInjection-Lean-benign.apk",
+      "source_url": "https://bitbucket.org/secure-it-i/android-app-vulnerability-benchmarks/raw/master/System/DynamicCodeLoading-CodeInjection-Lean/Benign/DynamicCodeLoading-CodeInjection-Lean-benign.apk",
+      "size_bytes": 1083645,
+      "sha256": "18d8e4dcb8dfc13cdabea66d655d1c5bbd9bf1417ebfe6493e7495ccfc0698e0",
+      "package": "edu.ksu.cs.benign",
+      "lfs_oid_match": true
+    },
+    {
+      "name": "Ghera System/DynamicCodeLoading-CodeInjection-Lean (secure)",
+      "file": "ghera-sample/DynamicCodeLoading-CodeInjection-Lean-secure.apk",
+      "source_url": "https://bitbucket.org/secure-it-i/android-app-vulnerability-benchmarks/raw/master/System/DynamicCodeLoading-CodeInjection-Lean/Secure/DynamicCodeLoading-CodeInjection-Lean-secure.apk",
+      "size_bytes": 1085952,
+      "sha256": "d530e65d842d0e6a0125c516c496f63815b816919d3919419c121949f325995b",
+      "package": "edu.ksu.cs.benign",
+      "lfs_oid_match": true
+    },
+    {
+      "name": "Ghera ICC/UnprotectedBroadcastRecv-PrivEscalation-Lean (benign)",
+      "file": "ghera-sample/UnprotectedBroadcastRecv-PrivEscalation-Lean-benign.apk",
+      "source_url": "https://bitbucket.org/secure-it-i/android-app-vulnerability-benchmarks/raw/master/ICC/UnprotectedBroadcastRecv-PrivEscalation-Lean/Benign/UnprotectedBroadcastRecv-PrivEscalation-Lean-benign.apk",
+      "size_bytes": 968817,
+      "sha256": "d9b0d0cafd430c8c6dab05a256fd27be7043f01c7c8c16289822883dadccb79e",
+      "package": "edu.ksu.cs.benign",
+      "lfs_oid_match": true
+    },
+    {
+      "name": "Ghera ICC/UnprotectedBroadcastRecv-PrivEscalation-Lean (secure)",
+      "file": "ghera-sample/UnprotectedBroadcastRecv-PrivEscalation-Lean-secure.apk",
+      "source_url": "https://bitbucket.org/secure-it-i/android-app-vulnerability-benchmarks/raw/master/ICC/UnprotectedBroadcastRecv-PrivEscalation-Lean/Secure/UnprotectedBroadcastRecv-PrivEscalation-Lean-secure.apk",
+      "size_bytes": 968920,
+      "sha256": "85c550851c3b0d67ab610c47a60b60ce4cd41f754336692d8461e7f917d41ea7",
+      "package": "edu.ksu.cs.benign",
+      "lfs_oid_match": true
+    },
+    {
+      "name": "Ghera-master.zip",
+      "file": "Ghera-master.zip",
+      "source_url": "https://bitbucket.org/secure-it-i/android-app-vulnerability-benchmarks/get/master.zip",
+      "source_note": "Official Ghera repo archive (secure-it-i). APK entries inside are Git-LFS pointers (131-132 bytes); real paired APKs fetched individually via raw LFS URLs, SHA-256 verified against LFS oid.",
+      "size_bytes": 24696831,
+      "sha256": "73eb1e577432a7032301145ad6957f5dc4afc9597229fb6bde20332e1edd1924",
+      "package": ""
+    },
+    {
+      "name": "DroidBench-master.zip",
+      "file": "DroidBench-master.zip",
+      "source_url": "https://api.github.com/repos/secure-software-engineering/DroidBench/zipball/master",
+      "source_note": "Official secure-software-engineering/DroidBench archive; 188 prebuilt APKs under apk/.",
+      "size_bytes": 44253476,
+      "sha256": "ce8cc56293019d60236450c8f53f31ee8e5286e707257aa7e6eeddec9211b9aa",
+      "package": ""
+    }
+  ],
+  "not_downloaded": [
+    {
+      "name": "CryptoAPI-Bench",
+      "source": "https://github.com/CryptoGuardOSS/cryptoapi-bench and https://github.com/CryptoAPI-Bench/CryptoAPI-Bench",
+      "reason": "Java source benchmark (src/, build.gradle, xlsx); no APKs in repo root listing. Not applicable as APK scan target without building a harness app."
+    },
+    {
+      "name": "DIVA official APK",
+      "source": "https://github.com/payatu/diva-android",
+      "reason": "Official repo contains source only, no releases/APK; Payatu tar.gz URL from search returned 404. Mirror copy from kriware collection used and labelled as mirror."
+    },
+    {
+      "name": "OVAA 2.0.0",
+      "source": "https://github.com/oversecured/ovaa/releases",
+      "reason": "Release exists but has zero APK assets; official 1.0.0 app-debug.apk used instead."
+    }
+  ],
+  "kriware_vulnerable_mobile_apps_listing": {
+    "repo": "kriware/vulnerable_mobile_apps",
+    "repo_size_kb": 149802,
+    "android_apks": [
+      "Android/Beetlebug_20240105.apk",
+      "Android/Crackmes_OWASP/Level_01/UnCrackable-Level1.apk",
+      "Android/Crackmes_OWASP/Level_02/UnCrackable-Level2.apk",
+      "Android/Crackmes_OWASP/Level_03/UnCrackable-Level3.apk",
+      "Android/Crackmes_OWASP/Level_04/r2pay-v1.0.apk",
+      "Android/DERE-ad2001_Frida_labs/Challenge_0x1.apk..Challenge_0xB.apk (11)",
+      "Android/DVHMA/*.apk (4)",
+      "Android/EVABSv4.apk",
+      "Android/Frida-Demo.apk",
+      "Android/FridaLab.apk",
+      "Android/InjuredAndroid-1.0.10-release.apk",
+      "Android/InsecureBankv2/InsecureBankv2.apk",
+      "Android/InsecureShop.apk",
+      "Android/VulnDroid.apk",
+      "Android/ch0pin_uncrackables/Secure-Browser.1.0.0.apk",
+      "Android/ch0pin_uncrackables/four.apk",
+      "Android/com.hpandro.androidsecurity_1.3.apk",
+      "Android/cybertruck19.apk",
+      "Android/diva-beta.apk",
+      "Android/dvba_v1.1.0.apk",
+      "Android/oversecured.apk",
+      "Android/pivaa.apk",
+      "Android/r2pay-v1.0.apk",
+      "Android/sieve.apk"
+    ],
+    "note": "Collection/mirror repo, not the official source for its contents. Only diva-beta.apk taken from here (official APK unavailable), labelled mirror. InsecureShop.apk size there (4754534) matches official v1.0 asset; InsecureBankv2.apk size (3462429) matches official 2.3.1 asset; UnCrackable-Level1 size (66651) matches official OWASP file."
+  }
+}
