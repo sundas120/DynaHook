@@ -1,8 +1,8 @@
 # Phases and acceptance (section 13) — honest status
 | Phase | Built | Acceptance | Status |
 |---|---|---|---|
-| P0 Setup | repo, doctor, pinned NDK r26d | doctor passes clean machine | doctor runs; this VM: adb+cmake OK after download, no emulator/KVM -> NOT accepted here |
-| P1 Injector+transport | early wrap.PKG plan, ptrace injector x86_64, agent hello, collector | hello from injected test app | code built; on-device PENDING lab |
+| P0 Setup | repo, doctor, pinned NDK r26d | doctor passes clean machine | doctor all-OK in GitHub Actions KVM Android 11 run 51720336264 (2026-12-25); build VM itself has no /dev/kvm |
+| P1 Injector+transport | early wrap.PKG plan, ptrace injector x86_64, agent hello, collector | hello from injected test app | VERIFIED 2026-12-25: DYNAHOOK_HELLO from injected AndroGoat, run 51732121018; 5/5 lab matrix run 51734560362 |
 | P2 Native hooks | GOT engine, inline engine + unsafe-prologue refusal, libc/SSL handlers | libc open/connect traced, no crash | code built; on-device PENDING lab |
 | P3 Java ART hooks | self-test contract, VM discovery, refuse-if-unverified, closure design | Cipher hooks on 3 ART builds | DECISION GATE open; on-device PENDING lab |
 | P4 Hook library | 8 YAML modules, profiles, rate limit/dedupe | fires on InsecureBankv2/DIVA | host-tested; on-device PENDING |
