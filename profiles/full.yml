@@ -1,0 +1,2 @@
+profile: full
+modules: crypto,storage,network,webview,privacy,logging,code_loading,native_libc
