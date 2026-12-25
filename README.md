@@ -49,6 +49,8 @@ cd DynaHook
 dynahook doctor
 ```
 
+> If `./install.sh` says "Permission denied", run `chmod +x install.sh` first.
+
 `install.sh` checks for Kali/Debian, apt-installs the host dependencies
 (adb — `adb` or `android-sdk-platform-tools` package, python3-venv, cmake,
 a JRE), creates `.venv`, extracts the prebuilt agent/injector binaries,
