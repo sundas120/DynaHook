@@ -1,0 +1,3 @@
+InsecureShop:
+  cleartext_http: L1
+  hardcoded_secret: L1
