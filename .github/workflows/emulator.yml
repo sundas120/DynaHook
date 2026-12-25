@@ -18,7 +18,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
           ls -l /dev/kvm
-      - name: Run Android 11 emulator + DynaHook lab checks
+      - name: Android 11 emulator + DynaHook P1 hello test
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 30
@@ -30,17 +30,31 @@ jobs:
           script: |
             adb devices
             adb shell getprop ro.build.version.release
-            adb shell getprop ro.build.version.sdk
             adb root || true
             adb shell setenforce 0 || true
             curl -L -o /tmp/app.apk "${{ inputs.apk_url }}"
             adb install -r /tmp/app.apk
-            adb shell pm list packages | tail -5
-            python3 -m dynahook doctor || true
             mkdir -p lab-output
-            adb shell screencap -p /sdcard/screen.png || true
-            adb pull /sdcard/screen.png lab-output/screen.png || true
+            cat dynahook-binaries.tar.gz.b64.part* | base64 -d | tar -xzf -
+            adb push dist/x86_64/libdynahook.so /data/local/tmp/libdynahook.so
+            adb shell chmod 755 /data/local/tmp/libdynahook.so
+            adb shell chcon u:object_r:system_file:s0 /data/local/tmp/libdynahook.so || true
+            printf '#!/system/bin/sh\nexport LD_PRELOAD=/data/local/tmp/libdynahook.so\nexec "$@"\n' > /tmp/dynahook_wrap.sh
+            adb push /tmp/dynahook_wrap.sh /data/local/tmp/dynahook_wrap.sh
+            adb shell chmod 755 /data/local/tmp/dynahook_wrap.sh
+            adb shell chcon u:object_r:system_file:s0 /data/local/tmp/dynahook_wrap.sh || true
+            adb shell setprop wrap.owasp.sat.agoat /data/local/tmp/dynahook_wrap.sh
+            adb forward tcp:27183 localabstract:dynahook_agent
+            adb shell am force-stop owasp.sat.agoat || true
+            adb shell monkey -p owasp.sat.agoat -c android.intent.category.LAUNCHER 1 || true
+            sleep 5
+            adb shell pidof owasp.sat.agoat || true
+            python3 scripts/hello_client.py
+            HELLO_RC=$?
             adb logcat -d > lab-output/logcat.txt || true
+            grep -i dynahook lab-output/logcat.txt || true
+            adb shell setprop wrap.owasp.sat.agoat "" || true
+            exit $HELLO_RC
       - name: Upload lab output
         if: always()
         uses: actions/upload-artifact@v4
