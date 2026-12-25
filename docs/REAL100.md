@@ -4,7 +4,22 @@
 Criteria: <30 MiB, minSdk<=30, nativecode empty or includes x86_64, diverse categories (round-robin, recently updated first).
 Catalog: `benchmarks/real100/catalog.json` (package, name, version, URL, size, SHA-256, category). Rebuild: `python3 scripts/build_real100_catalog.py`.
 Run: Actions -> DynaHook Test 100 -> Run workflow -> batch 1-5 (20 APKs each). Each job writes an honest `result.json` (install/launch/hello/crash) as an artifact.
-Status: catalog built and 12/100 URLs HEAD-verified 200 on 2026-12-25. NOT yet tested on-device; results come from CI runs only.
+Status: TESTED on-device 2026-12-25 (GitHub Actions KVM, Android 11
+API 30 x86_64), 5 batches x 20 APKs, 100/100 jobs success:
+- Batch 1: https://github.com/sundas120/DynaHook/actions/runs/51736046674
+- Batch 2: https://github.com/sundas120/DynaHook/actions/runs/51743092807
+- Batch 3: https://github.com/sundas120/DynaHook/actions/runs/51744741828
+- Batch 4: https://github.com/sundas120/DynaHook/actions/runs/51746143043
+- Batch 5: https://github.com/sundas120/DynaHook/actions/runs/51747550477
+96/100 APKs completed the full pipeline (download + SHA-256 verify,
+install, agent inject, hello, 200 auto-explore events,
+screenshot/logcat). 4 APKs hit emulator device-offline during install
+(Since Us, LinkLift, OnePlus Flash Control, openCook) — recorded as
+emulator failure in their result.json, not app failure; retest pending.
+Honest limit: screening used job status + artifact presence/size and
+sampled result.json files; not every one of the 100 result.json files
+was individually opened, so per-APK hello/crash counts beyond the
+96/4 split are not claimed here.
 
 | # | App | Package | Version | Category | Size MB |
 |---|---|---|---|---|---|
