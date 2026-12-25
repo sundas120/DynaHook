@@ -193,3 +193,54 @@ def test_device_session_scaling_and_logic():
     assert m.do_key("nope")["ok"] is False
     assert m.do_swipe("diagonal")["ok"] is False
     assert "Pixel 5" in m.PAGE and "temporary" in m.PAGE
+
+def test_risk_same_formula_as_amasa_static():
+    # Expected values computed with AMASA static formulas/constants:
+    # NETWORK base .55, CRITICAL sev_w 1.0, confidence L3=.98
+    import math
+    from dynahook.risk import finding_risk, compute_risk
+    r = finding_risk("F1", category="NETWORK", severity="CRITICAL",
+                     finding_type="ssl_validation_disabled",
+                     evidence_level="L3")
+    cvss = round(9.3 + (0.55 - 0.4) * 1.2, 1)
+    epss = round(1 / (1 + math.exp(-(-2.6 + 2.4 + 1.8 * 0.55 + 0.9 * 0.98))), 4)
+    lev = round(1 - (1 - epss) ** 3, 4)
+    dread_avg = round((10.0 + round(3 + 6 * 0.98, 1) + round(2 + 8 * 0.55, 1)
+                       + 9.0 + round(4 + 5 * 0.55, 1)) / 5, 2)
+    composite = round(100 * (0.35 * cvss / 10 + 0.25 * epss + 0.15 * lev
+                             + 0.15 * dread_avg / 10 + 0.10 * 1.0), 1)
+    assert (r["cvss_score"], r["epss_estimate"], r["lev_estimate"]) == (cvss, epss, lev)
+    assert r["dread"]["average"] == dread_avg
+    assert r["composite_risk"] == composite == 91.6
+    assert r["ssvc"]["action"] == "Act"
+    # Evidence raises score: L3 > L2 > L1 > L0
+    scores = [finding_risk("F1", category="NETWORK", severity="CRITICAL",
+                           finding_type="ssl_validation_disabled",
+                           evidence_level=lv)["composite_risk"]
+              for lv in ("L0", "L1", "L2", "L3")]
+    assert scores == sorted(scores) and scores[-1] > scores[0]
+    # SSVC exploitation upgrade by observed evidence (low EPSS case)
+    low0 = finding_risk("F2", category="RESILIENCE", severity="INFO",
+                        finding_type="other", evidence_level="L0")
+    low3 = finding_risk("F2", category="RESILIENCE", severity="INFO",
+                        finding_type="other", evidence_level="L3")
+    low2 = finding_risk("F2", category="RESILIENCE", severity="INFO",
+                        finding_type="other", evidence_level="L2")
+    assert low0["ssvc"]["exploitation"] == "none"
+    assert low2["ssvc"]["exploitation"] in ("poc", "active")
+    assert low3["ssvc"]["exploitation"] == "active"
+    # Type defaults when severity/category missing + session summary
+    dyn = [{"finding_id": "A", "evidence_level": "L3",
+            "type": "ssl_validation_disabled"},
+           {"finding_id": "B", "evidence_level": "L0",
+            "type": "sensitive_logging"}]
+    s = compute_risk(dyn)
+    assert dyn[0]["risk"]["category"] == "NETWORK"
+    assert dyn[0]["risk"]["severity"] == "CRITICAL"
+    assert s["findings_scored"] == 2
+    assert s["session_risk_score"] == s["job_risk_score"]
+    assert s["session_risk_score"] == round(
+        0.6 * s["max_composite_risk"] + 0.4 * s["mean_composite_risk"], 1)
+    assert sum(s["ssvc_actions"].values()) == 2
+    from dynahook.core import compute_risk as core_risk
+    assert core_risk is compute_risk
