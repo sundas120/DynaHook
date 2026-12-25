@@ -1,0 +1,12 @@
+module: privacy
+owasp: M6
+rate_limit_per_sec: 200
+hooks:
+  - class: android.telephony.TelephonyManager
+    method: getDeviceId
+    capture: args,return,stack
+    redact: sensitive
+  - class: android.location.LocationManager
+    method: getLastKnownLocation
+    capture: args,return,stack
+    redact: sensitive
