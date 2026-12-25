@@ -24,9 +24,9 @@ Dual-catalog v2 additions (identical formula to AMASA):
 - AMASA Index = round(70*(cvss/10) + 30*B, 1), B = business
   criticality in [0,1]. None (N/A) when CVSS or B is unknown - never
   fabricated. Default B rubric (configurable, see
-  DEFAULT_CRITICALITY_RUBRIC): category base AUTH .90, NETWORK .85,
-  STORAGE .80, CRYPTO .75, CODE .70, PLATFORM .65, PRIVACY .60,
-  RESILIENCE .40; severity adjustment CRITICAL +.10, HIGH +.05,
+  DEFAULT_CRITICALITY_RUBRIC): category base AUTH .85, NETWORK .80,
+  STORAGE .75, CRYPTO .75, CODE .70, PLATFORM .65, PRIVACY .70,
+  RESILIENCE .45; severity adjustment CRITICAL +.10, HIGH +.05,
   MEDIUM 0, LOW -.10, INFO -.20; clamped to [0.05, 1.0].
 - The legacy composite is labelled "internal experimental index, not
   official/calibrated" wherever it is reported.
@@ -86,9 +86,9 @@ CATEGORY_ALIASES = {
 }
 
 DEFAULT_CRITICALITY_RUBRIC = {
-    "category_base": {"AUTH": 0.90, "NETWORK": 0.85, "STORAGE": 0.80,
+    "category_base": {"AUTH": 0.85, "NETWORK": 0.80, "STORAGE": 0.75,
                       "CRYPTO": 0.75, "CODE": 0.70, "PLATFORM": 0.65,
-                      "PRIVACY": 0.60, "RESILIENCE": 0.40},
+                      "PRIVACY": 0.70, "RESILIENCE": 0.45},
     "severity_adjustment": {"CRITICAL": 0.10, "HIGH": 0.05, "MEDIUM": 0.0,
                             "LOW": -0.10, "INFO": -0.20},
 }
