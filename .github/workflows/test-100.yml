@@ -1,0 +1,64 @@
+name: DynaHook Test 100
+on:
+  workflow_dispatch:
+    inputs:
+      batch:
+        description: "Batch 1-5 (20 APKs each)"
+        required: true
+        default: "1"
+        type: choice
+        options: ["1", "2", "3", "4", "5"]
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: m
+        run: |
+          python3 - <<'PY'
+          import json, os
+          batch = int("${{ inputs.batch }}")
+          cat = json.load(open("benchmarks/real100/catalog.json"))["apks"]
+          part = cat[(batch-1)*20:batch*20]
+          matrix = {"include": [{"package": c["package"], "name": c["name"],
+                                 "url": c["url"], "sha256": c["sha256"]} for c in part]}
+          open(os.environ["GITHUB_OUTPUT"], "a").write("matrix=" + json.dumps(matrix) + "\n")
+          print(f"batch {batch}: {len(part)} APKs")
+          PY
+  test:
+    needs: setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.setup.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Extract agent binaries
+        run: cat dynahook-binaries.tar.gz.b64.part* | base64 -d | tar -xzf -
+      - name: Android 11 emulator + test one real APK
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: |
+            python3 scripts/test_one_apk.py --url "${{ matrix.url }}" --package "${{ matrix.package }}" --sha256 "${{ matrix.sha256 }}" --name "${{ matrix.name }}"
+            cat lab-output/result.json
+      - name: Upload result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: result-${{ matrix.package }}
+          path: lab-output/
+          if-no-files-found: ignore
