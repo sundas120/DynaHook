@@ -1,0 +1,16 @@
+module: storage
+owasp: M9
+rate_limit_per_sec: 200
+hooks:
+  - class: android.content.SharedPreferences$Editor
+    method: putString
+    capture: args,return,stack
+    redact: sensitive
+  - class: android.database.sqlite.SQLiteDatabase
+    method: execSQL
+    capture: args,return,stack
+    redact: sensitive
+  - class: java.io.FileOutputStream
+    method: <init>
+    capture: args,return,stack
+    redact: sensitive
