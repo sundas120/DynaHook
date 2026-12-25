@@ -1,0 +1,2290 @@
+{
+ "source": "F-Droid official repo index-v2",
+ "count": 100,
+ "criteria": "<30MB, minSdk<=30, nativecode empty or x86_64, diverse categories",
+ "apks": [
+  {
+   "package": "app.fedilab.nitterizeme",
+   "name": "UntrackMe",
+   "version": "2.3.0",
+   "version_code": 38,
+   "url": "https://f-droid.org/repo/app.fedilab.nitterizeme_38.apk",
+   "size": 6500487,
+   "sha256": "d2ff0a3238165ff98364b56c4a3079a55e38a674f139d0efb69a5a9b9d5e21d5",
+   "category": "Internet",
+   "categories": [
+    "Internet"
+   ],
+   "min_sdk": 23,
+   "target_sdk": 36,
+   "nativecode": [],
+   "license": "GPL-3.0-only",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "app.brix",
+   "name": "Brix",
+   "version": "0.2.2-beta",
+   "version_code": 11,
+   "url": "https://f-droid.org/repo/app.brix_11.apk",
+   "size": 6995185,
+   "sha256": "8cca0969da28a8b19e9acd9ea460929fc2e995ea455ff5a09e0a71933dd323d8",
+   "category": "Multimedia",
+   "categories": [
+    "Multimedia"
+   ],
+   "min_sdk": 29,
+   "target_sdk": 36,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "GPL-3.0-only",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.arceusvault.keel",
+   "name": "Keel",
+   "version": "1.3.0",
+   "version_code": 7,
+   "url": "https://f-droid.org/repo/com.arceusvault.keel_7.apk",
+   "size": 4259874,
+   "sha256": "739eb017cf65e9e564acde3264d990cb2f1b6faab11dd4446acd502dc44354a8",
+   "category": "Connectivity",
+   "categories": [
+    "Connectivity",
+    "System"
+   ],
+   "min_sdk": 30,
+   "target_sdk": 36,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "Apache-2.0",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.akylas.enforcedoze",
+   "name": "EnforceDoze",
+   "version": "1.10.5",
+   "version_code": 89,
+   "url": "https://f-droid.org/repo/com.akylas.enforcedoze_89.apk",
+   "size": 2901831,
+   "sha256": "d65fc9d247c71e4c5443042245564f771174b3f8c65620cecf85357a06595c75",
+   "category": "System",
+   "categories": [
+    "System"
+   ],
+   "min_sdk": 23,
+   "target_sdk": 36,
+   "nativecode": [],
+   "license": "GPL-3.0-only",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.StudyDesk.app",
+   "name": "StudyDesk",
+   "version": "1.24.0",
+   "version_code": 42,
+   "url": "https://f-droid.org/repo/com.StudyDesk.app_42.apk",
+   "size": 2298601,
+   "sha256": "65048fae5bcbf189a1148daa09f8e4b1eadba7499dc9878fe759133142cec5c1",
+   "category": "Science & Education",
+   "categories": [
+    "Science & Education"
+   ],
+   "min_sdk": 24,
+   "target_sdk": 36,
+   "nativecode": [],
+   "license": "MIT",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "btools.routingapp",
+   "name": "BRouter",
+   "version": "1.7.11",
+   "version_code": 58,
+   "url": "https://f-droid.org/repo/btools.routingapp_58.apk",
+   "size": 3523949,
+   "sha256": "53e13a4bd113336c472b97feca012a69646f4c5ffd78aa6afd6b6583b7059010",
+   "category": "Navigation",
+   "categories": [
+    "Navigation"
+   ],
+   "min_sdk": 24,
+   "target_sdk": 36,
+   "nativecode": [],
+   "license": "MIT",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "io.github.sds100.keymapper",
+   "name": "Key Mapper",
+   "version": "4.7.3-foss",
+   "version_code": 301,
+   "url": "https://f-droid.org/repo/io.github.sds100.keymapper_301.apk",
+   "size": 15210821,
+   "sha256": "40c76386f792e4a2b21935cecda490053debb8f4eddbd32bdbb73480fab5733a",
+   "category": "Keyboard & IME",
+   "categories": [
+    "Keyboard & IME",
+    "System"
+   ],
+   "min_sdk": 26,
+   "target_sdk": 37,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "GPL-3.0-only",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.antoinelabpixel.boxingclock",
+   "name": "BoxingClock",
+   "version": "1.0.8",
+   "version_code": 8,
+   "url": "https://f-droid.org/repo/com.antoinelabpixel.boxingclock_8.apk",
+   "size": 1674841,
+   "sha256": "89ff5482f22736228595a03102c2711cb308cb687051a974d61d2ca077dacdb3",
+   "category": "Sports & Health",
+   "categories": [
+    "Sports & Health",
+    "Timer"
+   ],
+   "min_sdk": 24,
+   "target_sdk": 36,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "MIT",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.churan.shizako",
+   "name": "Shizako",
+   "version": "zako4.20-f",
+   "version_code": 420,
+   "url": "https://f-droid.org/repo/com.churan.shizako_420.apk",
+   "size": 7628004,
+   "sha256": "dab9ff27effaeaf859344a141c554d87b398bdccfff053309eafa3d902c6c95b",
+   "category": "Development",
+   "categories": [
+    "Development",
+    "System"
+   ],
+   "min_sdk": 24,
+   "target_sdk": 36,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "Apache-2.0",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.joebywan.daybook",
+   "name": "Daybook Puzzles: Daily Sudoku",
+   "version": "1.55.427",
+   "version_code": 427,
+   "url": "https://f-droid.org/repo/com.joebywan.daybook_427.apk",
+   "size": 3561661,
+   "sha256": "3fbab03ce42e17563f40892be491d60ef0bb5be50b0fc97eb858f12fb58757ff",
+   "category": "Puzzle Game",
+   "categories": [
+    "Puzzle Game"
+   ],
+   "min_sdk": 25,
+   "target_sdk": 36,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "AGPL-3.0-or-later",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "app.palimpsest",
+   "name": "Palimpsest",
+   "version": "0.6.0",
+   "version_code": 600,
+   "url": "https://f-droid.org/repo/app.palimpsest_600.apk",
+   "size": 9978089,
+   "sha256": "c9cf117bff4cf77a886090acbdd88c0ad795a49eadd022f70fca1107dfb29a7a",
+   "category": "Note",
+   "categories": [
+    "Note",
+    "Task",
+    "Writing"
+   ],
+   "min_sdk": 25,
+   "target_sdk": 34,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "GPL-3.0-only",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.ferlagod.rocinante",
+   "name": "Rocinante",
+   "version": "1.4.5",
+   "version_code": 65,
+   "url": "https://f-droid.org/repo/com.ferlagod.rocinante_65.apk",
+   "size": 6274044,
+   "sha256": "6aa14fe32e75d09c9b69a7114df51752f80f51f78f1919c48f4f0a5514f5d8c5",
+   "category": "Reading",
+   "categories": [
+    "Reading",
+    "Social Network"
+   ],
+   "min_sdk": 26,
+   "target_sdk": 37,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "AGPL-3.0-only",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.quantum_prof.vtscansuite",
+   "name": "Veto",
+   "version": "3.1",
+   "version_code": 8,
+   "url": "https://f-droid.org/repo/com.quantum_prof.vtscansuite_8.apk",
+   "size": 5630684,
+   "sha256": "26d049aa8c1ab083e8271b53bd38c51d61ded7e10f96565bb219901ca3cb4805",
+   "category": "Security",
+   "categories": [
+    "Security"
+   ],
+   "min_sdk": 30,
+   "target_sdk": 36,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "GPL-3.0-only",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "app.tally.expenses",
+   "name": "Tally",
+   "version": "1.5.8",
+   "version_code": 10508,
+   "url": "https://f-droid.org/repo/app.tally.expenses_10508.apk",
+   "size": 948372,
+   "sha256": "d0be5b08d8a77ab9713a315d9e438988172b278fc12e394d4a30313e25e10f3d",
+   "category": "Finance Manager",
+   "categories": [
+    "Finance Manager"
+   ],
+   "min_sdk": 24,
+   "target_sdk": 35,
+   "nativecode": [],
+   "license": "MIT",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.rdevzph.fpsmeter",
+   "name": "FPS Meter",
+   "version": "4.1",
+   "version_code": 33,
+   "url": "https://f-droid.org/repo/com.rdevzph.fpsmeter_33.apk",
+   "size": 2091180,
+   "sha256": "eb5e3279996cecef6f6ac43475745ec5acd5babacd1c511f6bf8df63cfb158e9",
+   "category": "Game Helper",
+   "categories": [
+    "Game Helper",
+    "System"
+   ],
+   "min_sdk": 26,
+   "target_sdk": 36,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "MIT",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.braniik.slate",
+   "name": "Slate",
+   "version": "1.3.2",
+   "version_code": 16,
+   "url": "https://f-droid.org/repo/com.braniik.slate_16.apk",
+   "size": 2944148,
+   "sha256": "9a2796d5fc32f0b2569b74c933ac71e9c9d8813e1c38575e9ec3c7ec1bd613ed",
+   "category": "Launcher",
+   "categories": [
+    "Launcher"
+   ],
+   "min_sdk": 29,
+   "target_sdk": 36,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "MIT",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "app.sinceus",
+   "name": "Since Us",
+   "version": "3.10.2",
+   "version_code": 67,
+   "url": "https://f-droid.org/repo/app.sinceus_67.apk",
+   "size": 5842595,
+   "sha256": "4f36f2516cdaf294fa15380a08d7437f5e507af278bf0a33f2f43b73c1d37d93",
+   "category": "Calendar & Agenda",
+   "categories": [
+    "Calendar & Agenda"
+   ],
+   "min_sdk": 26,
+   "target_sdk": 36,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "GPL-3.0-or-later",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.ashkanrafiee.libresmsbackup",
+   "name": "Libre SMS Backup",
+   "version": "1.2.0",
+   "version_code": 12000,
+   "url": "https://f-droid.org/repo/com.ashkanrafiee.libresmsbackup_12000.apk",
+   "size": 276059,
+   "sha256": "629aca9483ced24236521691951bc5f898cb03ab1a183605d5151521e447698c",
+   "category": "Phone & SMS",
+   "categories": [
+    "Phone & SMS"
+   ],
+   "min_sdk": 26,
+   "target_sdk": 36,
+   "nativecode": [],
+   "license": "GPL-3.0-only",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.mardous.booming",
+   "name": "Booming Music",
+   "version": "1.4.3",
+   "version_code": 1430300,
+   "url": "https://f-droid.org/repo/com.mardous.booming_1430300.apk",
+   "size": 22968433,
+   "sha256": "0c654e4a2a83203091a16822f9bbb73061fdd40052a6700cb1ff56356e0c9208",
+   "category": "Local Media Player",
+   "categories": [
+    "Local Media Player",
+    "Multimedia"
+   ],
+   "min_sdk": 26,
+   "target_sdk": 36,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "GPL-3.0-only",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "me.diamondforge.tokn",
+   "name": "Tokn - MFA / 2FA authenticator",
+   "version": "1.9.0",
+   "version_code": 24,
+   "url": "https://f-droid.org/repo/me.diamondforge.tokn_24.apk",
+   "size": 14647331,
+   "sha256": "25038a854c9c846710c0f001517b5959debae627426a9788467939c67cab12a5",
+   "category": "Password & 2FA",
+   "categories": [
+    "Password & 2FA",
+    "Security"
+   ],
+   "min_sdk": 26,
+   "target_sdk": 37,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "GPL-3.0-or-later",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.bupkis.tirailleur",
+   "name": "Tirailleur",
+   "version": "1.2.1",
+   "version_code": 43,
+   "url": "https://f-droid.org/repo/com.bupkis.tirailleur_43.apk",
+   "size": 25579011,
+   "sha256": "6710b4e7865eee8821d53d67fd6ddc2165b69add6eb673bd9e974f17c26e9891",
+   "category": "Calculator",
+   "categories": [
+    "Calculator"
+   ],
+   "min_sdk": 24,
+   "target_sdk": 36,
+   "nativecode": [
+    "x86_64"
+   ],
+   "license": "GPL-3.0-only",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.sidhant.chequeen",
+   "name": "Chequeen: Chess Logic Puzzle",
+   "version": "1.0.0",
+   "version_code": 13,
+   "url": "https://f-droid.org/repo/com.sidhant.chequeen_13.apk",
+   "size": 8274626,
+   "sha256": "1d34dc8ac79d5c2041658d0203706e1cf38f30d7072f792943b514ad294e17b1",
+   "category": "Casual Game",
+   "categories": [
+    "Casual Game",
+    "Puzzle Game"
+   ],
+   "min_sdk": 24,
+   "target_sdk": 36,
+   "nativecode": [
+    "x86_64"
+   ],
+   "license": "GPL-3.0-only",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.mrl.pixiv",
+   "name": "PiPixiv",
+   "version": "2.8.4",
+   "version_code": 20804,
+   "url": "https://f-droid.org/repo/com.mrl.pixiv_20804.apk",
+   "size": 17295566,
+   "sha256": "00c12b346a86a6e2e40d774fac505e242a486daa01bf1152ac5f9937dab1651a",
+   "category": "Graphics",
+   "categories": [
+    "Graphics",
+    "Internet",
+    "Multimedia"
+   ],
+   "min_sdk": 26,
+   "target_sdk": 37,
+   "nativecode": [
+    "arm64-v8a",
+    "x86_64"
+   ],
+   "license": "Apache-2.0",
+   "last_updated": 1797792614445,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.owen282000.lifedashboard",
+   "name": "Life Dashboard",
+   "version": "1.36.1",
+   "version_code": 13601,
+   "url": "https://f-droid.org/repo/com.owen282000.lifedashboard_13601.apk",
+   "size": 6442825,
+   "sha256": "cce6be0df371e7172f6878c5d90b24e1ac1121433c82e142c963999305f99e62",
+   "category": "Health Manager",
+   "categories": [
+    "Health Manager",
+    "Time Tracker"
+   ],
+   "min_sdk": 26,
+   "target_sdk": 36,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "MIT",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "app.pwhs.universalinstaller",
+   "name": "Universal Installer",
+   "version": "2.2.5",
+   "version_code": 57,
+   "url": "https://f-droid.org/repo/app.pwhs.universalinstaller_57.apk",
+   "size": 14242648,
+   "sha256": "9b09ef37a33ccdd467b59ec2383c3ca84f8c736002a07840fe209817c9ac9de8",
+   "category": "App Manager",
+   "categories": [
+    "App Manager",
+    "System"
+   ],
+   "min_sdk": 24,
+   "target_sdk": 36,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "GPL-3.0-only",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "de.jepfa.hyle_x",
+   "name": "HyleX (Entropy / Hyle 7)",
+   "version": "1.2.1",
+   "version_code": 1020013,
+   "url": "https://f-droid.org/repo/de.jepfa.hyle_x_1020013.apk",
+   "size": 23682074,
+   "sha256": "bb7b97b399946aa5fc30ec01cfa5aa51db25ad37b7c7ad9d63c7f176fb44d293",
+   "category": "Board Game",
+   "categories": [
+    "Board Game"
+   ],
+   "min_sdk": 24,
+   "target_sdk": 37,
+   "nativecode": [
+    "x86_64"
+   ],
+   "license": "GPL-3.0-or-later",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "app.matrixrain",
+   "name": "Matrix Rain Live Wallpaper",
+   "version": "1.0.3",
+   "version_code": 4,
+   "url": "https://f-droid.org/repo/app.matrixrain_4.apk",
+   "size": 1598428,
+   "sha256": "29e494545f2f859f48df260411e593452a5c511353025e4520d1d55b60472b55",
+   "category": "Wallpaper",
+   "categories": [
+    "Wallpaper"
+   ],
+   "min_sdk": 24,
+   "target_sdk": 35,
+   "nativecode": [],
+   "license": "MIT",
+   "last_updated": 1797792614445,
+   "source": "F-Droid"
+  },
+  {
+   "package": "br.com.colman.petals",
+   "name": "Petals: Cannabis Use Tracker",
+   "version": "3.47.2",
+   "version_code": 3047002,
+   "url": "https://f-droid.org/repo/br.com.colman.petals_3047002.apk",
+   "size": 10954706,
+   "sha256": "5985a1b45944aeb28a0ab6e089894abcdd6b5a707ebfc0bfbc5ec910901ade1d",
+   "category": "Habit Tracker",
+   "categories": [
+    "Habit Tracker"
+   ],
+   "min_sdk": 26,
+   "target_sdk": 36,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "AGPL-3.0-or-later",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.geotagcamera.geotagginglocationonphoto",
+   "name": "GeoTag Camera",
+   "version": "1.4.5",
+   "version_code": 113,
+   "url": "https://f-droid.org/repo/com.geotagcamera.geotagginglocationonphoto_113.apk",
+   "size": 18057898,
+   "sha256": "525ddde104537d1ee93a57c3f830403992c8bc1a64ef7bf33da06976512fbab1",
+   "category": "Camera",
+   "categories": [
+    "Camera",
+    "Multimedia"
+   ],
+   "min_sdk": 29,
+   "target_sdk": 36,
+   "nativecode": [
+    "x86_64"
+   ],
+   "license": "GPL-3.0-or-later",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "org.kristbaum.dacit",
+   "name": "Dacit",
+   "version": "3.0.7",
+   "version_code": 263,
+   "url": "https://f-droid.org/repo/org.kristbaum.dacit_263.apk",
+   "size": 18873434,
+   "sha256": "5f3d05afac653d5ab119dd6d9f300ac5ce07bcb615c732a2b02d702e94345c05",
+   "category": "Educational Game",
+   "categories": [
+    "Educational Game",
+    "Health Manager"
+   ],
+   "min_sdk": 24,
+   "target_sdk": 36,
+   "nativecode": [
+    "x86_64"
+   ],
+   "license": "GPL-3.0-or-later",
+   "last_updated": 1797181803737,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.beemasfincon.cyclicalarms",
+   "name": "Cyclic Alarms",
+   "version": "2.6",
+   "version_code": 2026121801,
+   "url": "https://f-droid.org/repo/com.beemasfincon.cyclicalarms_2026121801.apk",
+   "size": 2175346,
+   "sha256": "7d8dd51285d9122f39a7b6e93a9e192872a459539bb06baa3d5b051565f0c2e9",
+   "category": "Alarm Clock",
+   "categories": [
+    "Alarm Clock"
+   ],
+   "min_sdk": 24,
+   "target_sdk": 36,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "Apache-2.0",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.neatcode.tabgreater",
+   "name": "TabGreater",
+   "version": "1.6.0",
+   "version_code": 19,
+   "url": "https://f-droid.org/repo/com.neatcode.tabgreater_19.apk",
+   "size": 4529024,
+   "sha256": "e832b41b9ae98967c6a3d4c61378bb6f98283b343d361f348d9e20ff7ccc093f",
+   "category": "Market & Price",
+   "categories": [
+    "Market & Price"
+   ],
+   "min_sdk": 26,
+   "target_sdk": 36,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "GPL-3.0-or-later",
+   "last_updated": 1797792614445,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.owncloud.android",
+   "name": "ownCloud",
+   "version": "5.0.0",
+   "version_code": 50000000,
+   "url": "https://f-droid.org/repo/com.owncloud.android_50000000.apk",
+   "size": 11578694,
+   "sha256": "c3fe5fd4443343aa40dc2f2b4178f74ea0444d71694843faadf98063b26f943c",
+   "category": "Cloud Storage & File Sync",
+   "categories": [
+    "Cloud Storage & File Sync",
+    "Internet"
+   ],
+   "min_sdk": 28,
+   "target_sdk": 36,
+   "nativecode": [],
+   "license": "GPL-2.0-only",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "de.jeanlucmakiola.agendula",
+   "name": "Agendula: Tasks",
+   "version": "1.5.2",
+   "version_code": 1050299,
+   "url": "https://f-droid.org/repo/de.jeanlucmakiola.agendula_1050299.apk",
+   "size": 8501418,
+   "sha256": "e451863a00c9901b6c1af00a6ff1b4373850e3a825f394000a8184a1154f9bb6",
+   "category": "Task",
+   "categories": [
+    "Task"
+   ],
+   "min_sdk": 29,
+   "target_sdk": 36,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "MIT",
+   "last_updated": 1797792614445,
+   "source": "F-Droid"
+  },
+  {
+   "package": "app.scrubby.scrubby",
+   "name": "Scrubby: Robot Vacuum",
+   "version": "1.0.36",
+   "version_code": 5073,
+   "url": "https://f-droid.org/repo/app.scrubby.scrubby_5073.apk",
+   "size": 21368118,
+   "sha256": "0c289b53754b37e43d304230275fe832d2192bbe2f238b169e0b59a4f36c0c1c",
+   "category": "Remote Controller",
+   "categories": [
+    "Remote Controller"
+   ],
+   "min_sdk": 24,
+   "target_sdk": 36,
+   "nativecode": [
+    "x86_64"
+   ],
+   "license": "MIT",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.rjnsdev.linklift.app",
+   "name": "LinkLift",
+   "version": "2.31",
+   "version_code": 41,
+   "url": "https://f-droid.org/repo/com.rjnsdev.linklift.app_41.apk",
+   "size": 28625445,
+   "sha256": "fa2e33c5489d26b07d1228bf5b1c22494afc16d51a9b8046013b7890e06c60b7",
+   "category": "Download",
+   "categories": [
+    "Download",
+    "Multimedia"
+   ],
+   "min_sdk": 24,
+   "target_sdk": 36,
+   "nativecode": [
+    "arm64-v8a",
+    "x86_64"
+   ],
+   "license": "MIT",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.knirirr.beecount",
+   "name": "BeeCount Knitting Counter",
+   "version": "2.7.7.1",
+   "version_code": 140,
+   "url": "https://f-droid.org/repo/com.knirirr.beecount_140.apk",
+   "size": 7175986,
+   "sha256": "bc7f083d169226a1b9beeb6de07ef7f7505b81056b106d548843bcbd38f2927c",
+   "category": "Writing",
+   "categories": [
+    "Writing"
+   ],
+   "min_sdk": 21,
+   "target_sdk": 35,
+   "nativecode": [],
+   "license": "Apache-2.0",
+   "last_updated": 1797792614445,
+   "source": "F-Droid"
+  },
+  {
+   "package": "info.metadude.android.congress.schedule",
+   "name": "40C3 Schedule",
+   "version": "2.0.0",
+   "version_code": 200000,
+   "url": "https://f-droid.org/repo/info.metadude.android.congress.schedule_200000.apk",
+   "size": 9798364,
+   "sha256": "7dbd3035f5d00fb49c199f21e11349d3928eb8ab56c55223242528be9ba26a70",
+   "category": "Schedule",
+   "categories": [
+    "Schedule"
+   ],
+   "min_sdk": 23,
+   "target_sdk": 37,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "Apache-2.0",
+   "last_updated": 1797792614445,
+   "source": "F-Droid"
+  },
+  {
+   "package": "br.com.jotdown",
+   "name": "Jotdown",
+   "version": "3.5.2-FOSS",
+   "version_code": 53,
+   "url": "https://f-droid.org/repo/br.com.jotdown_53.apk",
+   "size": 8838913,
+   "sha256": "63e80a5bc4a000f81682656a740cb3efe1de6cc253911e8a718f29d3ab2e3893",
+   "category": "Ebook Reader",
+   "categories": [
+    "Ebook Reader"
+   ],
+   "min_sdk": 26,
+   "target_sdk": 36,
+   "nativecode": [],
+   "license": "GPL-3.0-or-later",
+   "last_updated": 1797792614445,
+   "source": "F-Droid"
+  },
+  {
+   "package": "dev.astraedus.nudge",
+   "name": "Nudge",
+   "version": "1.36.0",
+   "version_code": 93,
+   "url": "https://f-droid.org/repo/dev.astraedus.nudge_93.apk",
+   "size": 4572857,
+   "sha256": "45d3818858921cfdd6a220c9523b0261aaaafbd6e7c7516e2d66cd6e6bd6ef72",
+   "category": "Digital Wellbeing",
+   "categories": [
+    "Digital Wellbeing"
+   ],
+   "min_sdk": 26,
+   "target_sdk": 36,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "GPL-3.0-only",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.matelsky.coppelia",
+   "name": "Coppelia",
+   "version": "0.1.2",
+   "version_code": 223,
+   "url": "https://f-droid.org/repo/com.matelsky.coppelia_223.apk",
+   "size": 30681865,
+   "sha256": "f79997a6d3194728d01254617993c02926970b54852fbfc16d63eb4c30077500",
+   "category": "Online Media Player",
+   "categories": [
+    "Online Media Player"
+   ],
+   "min_sdk": 24,
+   "target_sdk": 36,
+   "nativecode": [
+    "x86_64"
+   ],
+   "license": "Apache-2.0",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.rtneg.kyuubimask",
+   "name": "KyuubiMask - Privacy First",
+   "version": "1.9.5",
+   "version_code": 39,
+   "url": "https://f-droid.org/repo/com.rtneg.kyuubimask_39.apk",
+   "size": 2265029,
+   "sha256": "52063b99117f01c9446468561de1252bff03de58c85ba89def17641d0a5f407b",
+   "category": "Notification",
+   "categories": [
+    "Notification",
+    "Security"
+   ],
+   "min_sdk": 26,
+   "target_sdk": 35,
+   "nativecode": [],
+   "license": "MIT",
+   "last_updated": 1797792614445,
+   "source": "F-Droid"
+  },
+  {
+   "package": "eu.frigo.dispensa",
+   "name": "Dispensa: Pantry & Expiry",
+   "version": "0.1.24-fdroid",
+   "version_code": 34,
+   "url": "https://f-droid.org/repo/eu.frigo.dispensa_34.apk",
+   "size": 3887072,
+   "sha256": "344a1b077396f25ed951e5ce40213e085f990fadf322bb929fc131703c99aa7d",
+   "category": "Diet",
+   "categories": [
+    "Diet",
+    "Inventory"
+   ],
+   "min_sdk": 27,
+   "target_sdk": 36,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "MIT",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "uk.co.yahoo.p1rpp.secondsclock",
+   "name": "SecondsClock",
+   "version": "2.9.0",
+   "version_code": 90,
+   "url": "https://f-droid.org/repo/uk.co.yahoo.p1rpp.secondsclock_90.apk",
+   "size": 2947841,
+   "sha256": "b0bbe91a3865e16a12eecf6b807e251ce17c56e3a9ac1787f445494f005f215f",
+   "category": "Clock",
+   "categories": [
+    "Clock"
+   ],
+   "min_sdk": 26,
+   "target_sdk": 26,
+   "nativecode": [],
+   "license": "GPL-3.0-or-later",
+   "last_updated": 1797437766904,
+   "source": "F-Droid"
+  },
+  {
+   "package": "page.codeberg.lanticy.guandan",
+   "name": "Guandan \u63bc\u86cb",
+   "version": "1.2.3",
+   "version_code": 8,
+   "url": "https://f-droid.org/repo/page.codeberg.lanticy.guandan_8.apk",
+   "size": 1658239,
+   "sha256": "be3bfb0249bcfb69b8526a0160379b016c335ef631e845f924dc70adac91e185",
+   "category": "Card Game",
+   "categories": [
+    "Card Game"
+   ],
+   "min_sdk": 26,
+   "target_sdk": 35,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "GPL-3.0-or-later",
+   "last_updated": 1796918757904,
+   "source": "F-Droid"
+  },
+  {
+   "package": "net.af0.where",
+   "name": "Where",
+   "version": "2026.12.13.5",
+   "version_code": 1654,
+   "url": "https://f-droid.org/repo/net.af0.where_1654.apk",
+   "size": 14890224,
+   "sha256": "77701c93ef9835e82c1140f9a2ddaab8c4158e859cc1cc6680abb3f91364ca3c",
+   "category": "Location Tracker & Sharer",
+   "categories": [
+    "Location Tracker & Sharer"
+   ],
+   "min_sdk": 26,
+   "target_sdk": 36,
+   "nativecode": [
+    "x86_64"
+   ],
+   "license": "MIT",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "app.pagedrop",
+   "name": "PageDrop",
+   "version": "0.10.1",
+   "version_code": 24,
+   "url": "https://f-droid.org/repo/app.pagedrop_24.apk",
+   "size": 10663672,
+   "sha256": "832a4b50dbd6bb5f73d681763c0850bf2888bfdb83a43706a990b0ab99cd8546",
+   "category": "File Transfer",
+   "categories": [
+    "File Transfer",
+    "Reading"
+   ],
+   "min_sdk": 26,
+   "target_sdk": 36,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "GPL-3.0-only",
+   "last_updated": 1797792614445,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.kidozh.discuzhub.fdroid",
+   "name": "Discuz Hub",
+   "version": "6.3.1",
+   "version_code": 55,
+   "url": "https://f-droid.org/repo/com.kidozh.discuzhub.fdroid_55.apk",
+   "size": 17977888,
+   "sha256": "e3b04922de17b03d7217d39c68602bcacbd08b50dab9225a031261cbaabdef24",
+   "category": "Forum",
+   "categories": [
+    "Forum",
+    "Internet"
+   ],
+   "min_sdk": 26,
+   "target_sdk": 36,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "MIT",
+   "last_updated": 1797792614445,
+   "source": "F-Droid"
+  },
+  {
+   "package": "app.fayaz.otgmaster",
+   "name": "OTG Master",
+   "version": "0.5.5",
+   "version_code": 54,
+   "url": "https://f-droid.org/repo/app.fayaz.otgmaster_54.apk",
+   "size": 12954436,
+   "sha256": "ae356f746d075712fdf40b794ca3ba4c31cac8b7a4a35693bfc35830754db571",
+   "category": "File Encryption & Vault",
+   "categories": [
+    "File Encryption & Vault",
+    "Security"
+   ],
+   "min_sdk": 26,
+   "target_sdk": 36,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "GPL-3.0-or-later",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.hanan_bhatti.cobalt",
+   "name": "Cobalt",
+   "version": "2.4.1",
+   "version_code": 22,
+   "url": "https://f-droid.org/repo/com.hanan_bhatti.cobalt_22.apk",
+   "size": 13303270,
+   "sha256": "b4da9bfe752ffb8969b32a3f8b3cd2e822c3593db583c42fbc60fd74154fedc9",
+   "category": "Bookmark",
+   "categories": [
+    "Bookmark",
+    "Note",
+    "Task"
+   ],
+   "min_sdk": 24,
+   "target_sdk": 37,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "AGPL-3.0-or-later",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.samyak.repostore",
+   "name": "RepoStore",
+   "version": "1.0.24",
+   "version_code": 25,
+   "url": "https://f-droid.org/repo/com.samyak.repostore_25.apk",
+   "size": 14756669,
+   "sha256": "a095c92492574e6165d48e3e88d6948c60e6cca10c5948ae5ba76c0f51d324f3",
+   "category": "App Store & Updater",
+   "categories": [
+    "App Store & Updater"
+   ],
+   "min_sdk": 26,
+   "target_sdk": 36,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "MIT",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.sidhant.runny",
+   "name": "Runny: Pixel Endless Runner",
+   "version": "1.0.1",
+   "version_code": 23,
+   "url": "https://f-droid.org/repo/com.sidhant.runny_23.apk",
+   "size": 8382157,
+   "sha256": "2978b3c7188b46b512768e79877aad7aa3071c209f7288494853cb4a0ad0cbcf",
+   "category": "Action Game",
+   "categories": [
+    "Action Game",
+    "Casual Game"
+   ],
+   "min_sdk": 24,
+   "target_sdk": 36,
+   "nativecode": [
+    "x86_64"
+   ],
+   "license": "GPL-3.0-only",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "askanimus.arbeitszeiterfassung2",
+   "name": "Working Time Account",
+   "version": "2.11.022",
+   "version_code": 211022,
+   "url": "https://f-droid.org/repo/askanimus.arbeitszeiterfassung2_211022.apk",
+   "size": 7976045,
+   "sha256": "c73105e3c6029c1ee8094ff0895bb39509d53523ba2f96f619d352148a2f0ee6",
+   "category": "Time Tracker",
+   "categories": [
+    "Time Tracker"
+   ],
+   "min_sdk": 26,
+   "target_sdk": 37,
+   "nativecode": [],
+   "license": "GPL-3.0-or-later",
+   "last_updated": 1797792614445,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.tyraen.voicekeyboard",
+   "name": "Voice Keyboard",
+   "version": "1.20.5",
+   "version_code": 89,
+   "url": "https://f-droid.org/repo/com.tyraen.voicekeyboard_89.apk",
+   "size": 11643981,
+   "sha256": "dcf719fd0884cb95f2d9792f3649ef3101665715e2944e856dd1e7b325a718bf",
+   "category": "Clipboard",
+   "categories": [
+    "Clipboard",
+    "Keyboard & IME",
+    "Speech Recognizer"
+   ],
+   "min_sdk": 24,
+   "target_sdk": 34,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "MIT",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.deepanjanxyz.notepad",
+   "name": "Elite Memo Pro",
+   "version": "1.2.0",
+   "version_code": 36,
+   "url": "https://f-droid.org/repo/com.deepanjanxyz.notepad_36.apk",
+   "size": 3750743,
+   "sha256": "9cf01a07cc2d67b16c5050a99fb558586df67bbc7cae5c0957713fd5595dbb96",
+   "category": "Draw",
+   "categories": [
+    "Draw",
+    "Note",
+    "Task",
+    "Writing"
+   ],
+   "min_sdk": 24,
+   "target_sdk": 37,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "MIT",
+   "last_updated": 1797437766904,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.m57.hermescontrol",
+   "name": "Hermes Mobile",
+   "version": "5.1.1",
+   "version_code": 50101,
+   "url": "https://f-droid.org/repo/com.m57.hermescontrol_50101.apk",
+   "size": 18265703,
+   "sha256": "3da23425ce74d0d8d10a097cc3fa9a6c1d223a5acaa539c511b438782d291c76",
+   "category": "AI Chat",
+   "categories": [
+    "AI Chat"
+   ],
+   "min_sdk": 26,
+   "target_sdk": 37,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "Apache-2.0",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.droidrops.app",
+   "name": "Droidrops",
+   "version": "2.2.55",
+   "version_code": 76,
+   "url": "https://f-droid.org/repo/com.droidrops.app_76.apk",
+   "size": 8225980,
+   "sha256": "9fe9bb8f8fe1249ef8c95f03c7412ecc1c08b64389f7a5420b0ef3d81634a553",
+   "category": "News",
+   "categories": [
+    "News"
+   ],
+   "min_sdk": 24,
+   "target_sdk": 36,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "GPL-3.0-only",
+   "last_updated": 1797792614445,
+   "source": "F-Droid"
+  },
+  {
+   "package": "app.gridlink",
+   "name": "Gridlink Mail",
+   "version": "2.1.13",
+   "version_code": 1016,
+   "url": "https://f-droid.org/repo/app.gridlink_1016.apk",
+   "size": 6967043,
+   "sha256": "d117dc59f30c2fa43616642b28029eebde0df62e8249cb5387df0ac0051683b6",
+   "category": "Email",
+   "categories": [
+    "Email"
+   ],
+   "min_sdk": 26,
+   "target_sdk": 36,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "GPL-3.0-only",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "de.moekadu.tuner",
+   "name": "Tuner",
+   "version": "10.1.0",
+   "version_code": 53,
+   "url": "https://f-droid.org/repo/de.moekadu.tuner_53.apk",
+   "size": 22408727,
+   "sha256": "5d0b33603c31e057fec0a7e20d4123599ef9fdee7ca56e0e246e04e9cbc71bf6",
+   "category": "Music Practice Tool",
+   "categories": [
+    "Music Practice Tool",
+    "Science & Education"
+   ],
+   "min_sdk": 24,
+   "target_sdk": 37,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "GPL-3.0-or-later",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.hackerapps.c2k",
+   "name": "Starting Line \u2014 5K & 10K Runs",
+   "version": "1.3.0",
+   "version_code": 36,
+   "url": "https://f-droid.org/repo/com.hackerapps.c2k_36.apk",
+   "size": 5193377,
+   "sha256": "1fa5ba7182a72d71820b749be61573a724e3e86bf259c03a3735a72a913acd47",
+   "category": "Timer",
+   "categories": [
+    "Timer",
+    "Workout"
+   ],
+   "min_sdk": 26,
+   "target_sdk": 36,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "GPL-3.0-only",
+   "last_updated": 1797792614445,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.unciv.app",
+   "name": "Unciv",
+   "version": "5.0.8",
+   "version_code": 1293,
+   "url": "https://f-droid.org/repo/com.unciv.app_1293.apk",
+   "size": 27679009,
+   "sha256": "349679f5c2b798d621b4022fd0abbac92acbd89cdb774904caee781d8ddb6c99",
+   "category": "Strategy Game",
+   "categories": [
+    "Strategy Game"
+   ],
+   "min_sdk": 21,
+   "target_sdk": 36,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "MPL-2.0",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.hazelhope.dubster.nightblast",
+   "name": "Nightblast",
+   "version": "1.0.8",
+   "version_code": 108,
+   "url": "https://f-droid.org/repo/com.hazelhope.dubster.nightblast_108.apk",
+   "size": 14106091,
+   "sha256": "f2e6cb841b9e0aed6d870c22edd17d8f853077360101fa7f0796a5428e211452",
+   "category": "Emergency Action",
+   "categories": [
+    "Emergency Action",
+    "Phone & SMS"
+   ],
+   "min_sdk": 24,
+   "target_sdk": 37,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "GPL-3.0-or-later",
+   "last_updated": 1797437766904,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.minar.randomix",
+   "name": "Randomix - Decision Maker",
+   "version": "4.0",
+   "version_code": 42,
+   "url": "https://f-droid.org/repo/com.minar.randomix_42.apk",
+   "size": 4070278,
+   "sha256": "8f137be5228c14766e7ae7063bcb150f34be45aab15dc8ff32f965c029249edd",
+   "category": "Dice",
+   "categories": [
+    "Dice"
+   ],
+   "min_sdk": 24,
+   "target_sdk": 37,
+   "nativecode": [],
+   "license": "MIT",
+   "last_updated": 1791814260868,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.gorunjinian.metrovault",
+   "name": "MetroVault",
+   "version": "4.1.0",
+   "version_code": 10,
+   "url": "https://f-droid.org/repo/com.gorunjinian.metrovault_10.apk",
+   "size": 3438997,
+   "sha256": "f1494b0626b3634c107cad62dadab693972c406abe896f2fc8f7534ad1e1d881",
+   "category": "Wallet",
+   "categories": [
+    "Wallet"
+   ],
+   "min_sdk": 26,
+   "target_sdk": 37,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "GPL-3.0-or-later",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.megamaced.crate",
+   "name": "Crate",
+   "version": "1.25.0",
+   "version_code": 39,
+   "url": "https://f-droid.org/repo/com.megamaced.crate_39.apk",
+   "size": 6831471,
+   "sha256": "03a74cbf25a8500d4092b8c80dbb46620800e338c83e1c20d3290e34647f016d",
+   "category": "Inventory",
+   "categories": [
+    "Inventory"
+   ],
+   "min_sdk": 29,
+   "target_sdk": 37,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "AGPL-3.0-or-later",
+   "last_updated": 1797792614445,
+   "source": "F-Droid"
+  },
+  {
+   "package": "at.priv.graf.zazentimer",
+   "name": "Zazen Meditation Timer",
+   "version": "3.2.3",
+   "version_code": 3020300,
+   "url": "https://f-droid.org/repo/at.priv.graf.zazentimer_3020300.apk",
+   "size": 11804144,
+   "sha256": "d8887f4594bdd41fc7bdb2531c7619a7487e766973eb2c8d7c039fb16e8f523e",
+   "category": "Meditation",
+   "categories": [
+    "Meditation",
+    "Timer"
+   ],
+   "min_sdk": 23,
+   "target_sdk": 36,
+   "nativecode": [],
+   "license": "MIT",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "codes.swistak.batterymonitor",
+   "name": "Battery Monitor",
+   "version": "2.2.1",
+   "version_code": 2002001,
+   "url": "https://f-droid.org/repo/codes.swistak.batterymonitor_2002001.apk",
+   "size": 8982368,
+   "sha256": "e820bfc8216a56ec86f81ead65e566f6e736a6bbf44f4d9565ed3c1a374feef3",
+   "category": "Battery",
+   "categories": [
+    "Battery",
+    "System"
+   ],
+   "min_sdk": 26,
+   "target_sdk": 37,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "GPL-3.0-or-later",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "org.ucam.ssb22.pinyinfdroid",
+   "name": "Pinyin Web & EPUB and topolects",
+   "version": "2.12.77",
+   "version_code": 112,
+   "url": "https://f-droid.org/repo/org.ucam.ssb22.pinyinfdroid_112.apk",
+   "size": 9880826,
+   "sha256": "be167b6a42e4a2366170691bcd118a58a748b9443502a17987efe921b2651ebf",
+   "category": "Browser",
+   "categories": [
+    "Browser",
+    "Ebook Reader",
+    "Reading"
+   ],
+   "min_sdk": 1,
+   "target_sdk": 36,
+   "nativecode": [],
+   "license": "Apache-2.0",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "app.crossword.yourealwaysbe.forkyz",
+   "name": "Forkyz",
+   "version": "88",
+   "version_code": 8800000,
+   "url": "https://f-droid.org/repo/app.crossword.yourealwaysbe.forkyz_8800000.apk",
+   "size": 10364135,
+   "sha256": "0d3a81da2660905306af7133cbac80aba1eeda70aa5aa63d8e26d6b57c1a6240",
+   "category": "Word Game",
+   "categories": [
+    "Word Game"
+   ],
+   "min_sdk": 24,
+   "target_sdk": 37,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "GPL-3.0-only",
+   "last_updated": 1796918757904,
+   "source": "F-Droid"
+  },
+  {
+   "package": "cc.skysparkle.sparkledns",
+   "name": "Skysparkle DNS",
+   "version": "1.4.1",
+   "version_code": 10401,
+   "url": "https://f-droid.org/repo/cc.skysparkle.sparkledns_10401.apk",
+   "size": 1753735,
+   "sha256": "f8bfb2348331300cf4a5c9ba1eefb0dc9f3cb4382c94af2d09c76fb6be8f42b0",
+   "category": "DNS & Hosts",
+   "categories": [
+    "DNS & Hosts"
+   ],
+   "min_sdk": 26,
+   "target_sdk": 36,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "GPL-3.0-only",
+   "last_updated": 1796918757904,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.futsch1.medtimer",
+   "name": "MedTimer: Med & Pill Reminder",
+   "version": "1.26.11",
+   "version_code": 198,
+   "url": "https://f-droid.org/repo/com.futsch1.medtimer_198.apk",
+   "size": 13965665,
+   "sha256": "0cb9d84ba3dff544217f850ffb94962052f3fd40de6fcd318f41eedbbb7b48a8",
+   "category": "Medication",
+   "categories": [
+    "Medication",
+    "Timer"
+   ],
+   "min_sdk": 28,
+   "target_sdk": 36,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "MIT",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.secninjaz.octolab",
+   "name": "OctoLab",
+   "version": "1.6.7",
+   "version_code": 232,
+   "url": "https://f-droid.org/repo/com.secninjaz.octolab_232.apk",
+   "size": 10608936,
+   "sha256": "d2ed0b4b23dd9b581b2fbe0d94cac0355d289cc343d075d9b9e736007489157a",
+   "category": "Code & Forge",
+   "categories": [
+    "Code & Forge"
+   ],
+   "min_sdk": 23,
+   "target_sdk": 35,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "Apache-2.0",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.bartixxx.opflashcontrol",
+   "name": "OnePlus Flash Control",
+   "version": "1.6.3",
+   "version_code": 51,
+   "url": "https://f-droid.org/repo/com.bartixxx.opflashcontrol_51.apk",
+   "size": 5471412,
+   "sha256": "ae89f424e72a5664c148da9493f8bca38296e43526209d43c93a2a6e60e8dfbc",
+   "category": "Flashlight",
+   "categories": [
+    "Flashlight",
+    "System"
+   ],
+   "min_sdk": 30,
+   "target_sdk": 36,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "GPL-3.0-only",
+   "last_updated": 1797792614445,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.donnnno.arcticons.daynight",
+   "name": "Arcticons Day & Night",
+   "version": "16.0.0",
+   "version_code": 1590,
+   "url": "https://f-droid.org/repo/com.donnnno.arcticons.daynight_1590.apk",
+   "size": 30787524,
+   "sha256": "f14bace7e27a9d9795a637109463aa6773b7a4a43a07fc1b07aa6649a95e4efd",
+   "category": "Icon Pack",
+   "categories": [
+    "Icon Pack"
+   ],
+   "min_sdk": 29,
+   "target_sdk": 36,
+   "nativecode": [],
+   "license": "GPL-3.0-only",
+   "last_updated": 1797792614445,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.imgedt.app",
+   "name": "ImgEdt",
+   "version": "0.5.0",
+   "version_code": 5,
+   "url": "https://f-droid.org/repo/com.imgedt.app_5.apk",
+   "size": 407028,
+   "sha256": "22255d0881dbc42f368fd1a7da3357052d1213ecf77f335b2290596350d87fa9",
+   "category": "Gallery",
+   "categories": [
+    "Gallery",
+    "Graphics"
+   ],
+   "min_sdk": 21,
+   "target_sdk": 35,
+   "nativecode": [],
+   "license": "GPL-3.0-only",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "io.github.buildsbyben.shoppinglistcalc",
+   "name": "Shopping List Calculator",
+   "version": "2.5",
+   "version_code": 34,
+   "url": "https://f-droid.org/repo/io.github.buildsbyben.shoppinglistcalc_34.apk",
+   "size": 165535,
+   "sha256": "9091c5cc6f544ba22af3c3bdd4144023e94672a63db56c55c832380fb2cc2096",
+   "category": "Shopping List",
+   "categories": [
+    "Shopping List"
+   ],
+   "min_sdk": 23,
+   "target_sdk": 35,
+   "nativecode": [],
+   "license": "MIT",
+   "last_updated": 1796654806107,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.bombfork.opensecretsanta",
+   "name": "Open Secret Santa",
+   "version": "0.2.4",
+   "version_code": 6,
+   "url": "https://f-droid.org/repo/com.bombfork.opensecretsanta_6.apk",
+   "size": 1298673,
+   "sha256": "013005d321215cecfe24144c79ae5ccfa0b852f34b8d75b9d75b999e7928075f",
+   "category": "Party Game",
+   "categories": [
+    "Party Game"
+   ],
+   "min_sdk": 23,
+   "target_sdk": 35,
+   "nativecode": [],
+   "license": "MIT",
+   "last_updated": 1795449563495,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.likhithpraveenk.storii",
+   "name": "Storii - audiobookshelf client",
+   "version": "0.14.3",
+   "version_code": 5363,
+   "url": "https://f-droid.org/repo/com.likhithpraveenk.storii_5363.apk",
+   "size": 29190903,
+   "sha256": "071ccee632236aa5e77e2f9b296a21ca19a229ddf9dafb9c741d2e090d35bc90",
+   "category": "Audiobook",
+   "categories": [
+    "Audiobook"
+   ],
+   "min_sdk": 24,
+   "target_sdk": 37,
+   "nativecode": [
+    "x86_64"
+   ],
+   "license": "GPL-3.0-or-later",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.shub39.rush",
+   "name": "Rush: Lyrics, Karaoke & Cards",
+   "version": "7.5.6",
+   "version_code": 7560,
+   "url": "https://f-droid.org/repo/com.shub39.rush_7560.apk",
+   "size": 11093081,
+   "sha256": "870f268170b3724c702e667a4c165fb59c3acb96c7ca8f3a20052e7dd48ac39e",
+   "category": "Lyrics",
+   "categories": [
+    "Lyrics"
+   ],
+   "min_sdk": 29,
+   "target_sdk": 37,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "GPL-3.0-only",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.klee.volumelockr",
+   "name": "VolumeLockr",
+   "version": "1.10.0",
+   "version_code": 23,
+   "url": "https://f-droid.org/repo/com.klee.volumelockr_23.apk",
+   "size": 7304446,
+   "sha256": "c68e97bcd65eac463c82598f0e036dead9d8d9d55fca0d969eaf5ca3b40e9fb9",
+   "category": "Volume",
+   "categories": [
+    "Volume"
+   ],
+   "min_sdk": 21,
+   "target_sdk": 36,
+   "nativecode": [],
+   "license": "GPL-3.0-only",
+   "last_updated": 1797437766904,
+   "source": "F-Droid"
+  },
+  {
+   "package": "io.github.halilkhrmn.dpimech",
+   "name": "DPIMech",
+   "version": "0.10.0",
+   "version_code": 13,
+   "url": "https://f-droid.org/repo/io.github.halilkhrmn.dpimech_13.apk",
+   "size": 3126975,
+   "sha256": "f2c20cf037066c656edcc741615cea4f29b8a6692870803290e84bd3171a5d29",
+   "category": "VPN & Proxy",
+   "categories": [
+    "VPN & Proxy"
+   ],
+   "min_sdk": 26,
+   "target_sdk": 36,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "GPL-3.0-or-later",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "io.github.probably_oxy.drift",
+   "name": "Drift // Audio",
+   "version": "0.7.0",
+   "version_code": 18,
+   "url": "https://f-droid.org/repo/io.github.probably_oxy.drift_18.apk",
+   "size": 16472493,
+   "sha256": "a6d0a03ea4972ed06bcada6191b88fc8a05acc9d4d17c97c0b6c7bd61c929a88",
+   "category": "Ambient Sound",
+   "categories": [
+    "Ambient Sound"
+   ],
+   "min_sdk": 26,
+   "target_sdk": 36,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "MIT",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "org.muslimtechnician.muajjin",
+   "name": "Muajjin",
+   "version": "2.7.5",
+   "version_code": 275,
+   "url": "https://f-droid.org/repo/org.muslimtechnician.muajjin_275.apk",
+   "size": 4801738,
+   "sha256": "accf5f1fd9561a6717a0f453206c97493d108cceef91f8293ee4f8fa5635191b",
+   "category": "Religion",
+   "categories": [
+    "Religion"
+   ],
+   "min_sdk": 24,
+   "target_sdk": 36,
+   "nativecode": [],
+   "license": "MIT",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "app.mcevoy.syncrecordapp",
+   "name": "SyncRecord",
+   "version": "1.2.0",
+   "version_code": 3,
+   "url": "https://f-droid.org/repo/app.mcevoy.syncrecordapp_3.apk",
+   "size": 3127313,
+   "sha256": "97d62a05b232f7ca823432e8dd79c1e48b206c3ffd7486b89699b8b943666c79",
+   "category": "Recorder",
+   "categories": [
+    "Recorder"
+   ],
+   "min_sdk": 29,
+   "target_sdk": 34,
+   "nativecode": [],
+   "license": "MIT",
+   "last_updated": 1797792614445,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.egron.lampan",
+   "name": "Lampan",
+   "version": "0.9.0",
+   "version_code": 35,
+   "url": "https://f-droid.org/repo/com.egron.lampan_35.apk",
+   "size": 5450024,
+   "sha256": "b19267af73b2b066a4df44857087be05a0286edfe2f93fe740be85f21d766dd6",
+   "category": "Cast",
+   "categories": [
+    "Cast",
+    "Multimedia"
+   ],
+   "min_sdk": 29,
+   "target_sdk": 36,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "MIT",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "nz.eloque.foss_wallet",
+   "name": "FossWallet",
+   "version": "0.52.1",
+   "version_code": 123,
+   "url": "https://f-droid.org/repo/nz.eloque.foss_wallet_123.apk",
+   "size": 14618238,
+   "sha256": "d1acb22f7cdcd435813fa3b810a208330be701001b2836a407edc0dce7caea42",
+   "category": "Pass Wallet",
+   "categories": [
+    "Pass Wallet",
+    "Reading"
+   ],
+   "min_sdk": 28,
+   "target_sdk": 37,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "GPL-3.0-only",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "app.fluffy",
+   "name": "Fluffy",
+   "version": "4.7.4",
+   "version_code": 1048,
+   "url": "https://f-droid.org/repo/app.fluffy_1048.apk",
+   "size": 9463378,
+   "sha256": "e977a20eb3dfda1c967ba1980df926b64f180e9b6e5b0eb821e2d41b29a77126",
+   "category": "File Manager",
+   "categories": [
+    "File Manager",
+    "Multimedia"
+   ],
+   "min_sdk": 24,
+   "target_sdk": 37,
+   "nativecode": [
+    "x86_64"
+   ],
+   "license": "GPL-3.0-or-later",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "bombvault.halleluja.design",
+   "name": "BombVault",
+   "version": "10.9.4",
+   "version_code": 100904,
+   "url": "https://f-droid.org/repo/bombvault.halleluja.design_100904.apk",
+   "size": 10158606,
+   "sha256": "2cfe69f163d74a2c8b0d9242688a7dc89587efc93b2cb7f9d26e5efb79167462",
+   "category": "Remote Access",
+   "categories": [
+    "Remote Access"
+   ],
+   "min_sdk": 29,
+   "target_sdk": 36,
+   "nativecode": [],
+   "license": "AGPL-3.0-only",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.phonepvr.friends",
+   "name": "Bondwidth",
+   "version": "1.1.8",
+   "version_code": 30007,
+   "url": "https://f-droid.org/repo/com.phonepvr.friends_30007.apk",
+   "size": 15677753,
+   "sha256": "dd148167102991d2733803e907a2d685d8abcac2249b591bb687d3e8dcf75d9a",
+   "category": "Contact",
+   "categories": [
+    "Contact",
+    "Phone & SMS"
+   ],
+   "min_sdk": 26,
+   "target_sdk": 36,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "GPL-3.0-only",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.shatteredpixel.shatteredpixeldungeon",
+   "name": "Shattered Pixel Dungeon",
+   "version": "4.0.4",
+   "version_code": 937,
+   "url": "https://f-droid.org/repo/com.shatteredpixel.shatteredpixeldungeon_937.apk",
+   "size": 30575830,
+   "sha256": "04660408c27e9bcb8d30f209d08c18d830aea172b63a382ad48647658c2e7eba",
+   "category": "Role-Playing Game",
+   "categories": [
+    "Role-Playing Game"
+   ],
+   "min_sdk": 21,
+   "target_sdk": 37,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "GPL-3.0-only",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.demizo.daily_you",
+   "name": "Daily You",
+   "version": "3.12.0",
+   "version_code": 30120003,
+   "url": "https://f-droid.org/repo/com.demizo.daily_you_30120003.apk",
+   "size": 16818813,
+   "sha256": "eaba951fc9312f098f9bfc5e865484f33c71ed5cf428c66ae4628d5fa8e44c76",
+   "category": "Mental Health",
+   "categories": [
+    "Mental Health",
+    "Multimedia",
+    "Note",
+    "Writing"
+   ],
+   "min_sdk": 24,
+   "target_sdk": 36,
+   "nativecode": [
+    "x86_64"
+   ],
+   "license": "GPL-3.0-only",
+   "last_updated": 1797792614445,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.meteocompare.app",
+   "name": "MeteoCompare",
+   "version": "1.27.0",
+   "version_code": 62,
+   "url": "https://f-droid.org/repo/com.meteocompare.app_62.apk",
+   "size": 6326464,
+   "sha256": "a988d35da592c45bfc3b999255a9ffcc5f53dbace27c971e0c2a409008fcbf7a",
+   "category": "Weather",
+   "categories": [
+    "Weather"
+   ],
+   "min_sdk": 27,
+   "target_sdk": 36,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "Apache-2.0",
+   "last_updated": 1797792614445,
+   "source": "F-Droid"
+  },
+  {
+   "package": "ru.playsoftware.j2meloader",
+   "name": "J2ME Loader",
+   "version": "1.9.1",
+   "version_code": 103,
+   "url": "https://f-droid.org/repo/ru.playsoftware.j2meloader_103.apk",
+   "size": 11284572,
+   "sha256": "7c3b990df816f14746e6860a16a65e3d9bb8b078aad425393b7f84800727c2a2",
+   "category": "Emulator",
+   "categories": [
+    "Emulator"
+   ],
+   "min_sdk": 21,
+   "target_sdk": 36,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "Apache-2.0",
+   "last_updated": 1796215983187,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.adilhanney.ricochlime",
+   "name": "Ricochlime",
+   "version": "1.14.0",
+   "version_code": 1140003,
+   "url": "https://f-droid.org/repo/com.adilhanney.ricochlime_1140003.apk",
+   "size": 23499243,
+   "sha256": "cadc45ac61c765d82216592667474e36d011c21facfc8e74ceac5affc38461ef",
+   "category": "Shooter Game",
+   "categories": [
+    "Shooter Game"
+   ],
+   "min_sdk": 24,
+   "target_sdk": 36,
+   "nativecode": [
+    "x86_64"
+   ],
+   "license": "AGPL-3.0-only",
+   "last_updated": 1786530163440,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.acutis.firewall",
+   "name": "Acutis: Parental Control",
+   "version": "1.0.16",
+   "version_code": 10016,
+   "url": "https://f-droid.org/repo/com.acutis.firewall_10016.apk",
+   "size": 7895028,
+   "sha256": "dfbd09e7fdc0395200f9eb36086a53ccb42337611170597526fc20a3e8c544ab",
+   "category": "Firewall",
+   "categories": [
+    "Firewall"
+   ],
+   "min_sdk": 29,
+   "target_sdk": 36,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "MIT",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.freqcast",
+   "name": "Freqcast",
+   "version": "3.22.0",
+   "version_code": 37,
+   "url": "https://f-droid.org/repo/com.freqcast_37.apk",
+   "size": 7974643,
+   "sha256": "a824b4e2ca0cb6dfadb0bcce1b9b9f977cd0abe8e29a00cac3bb99a0cdb6e312",
+   "category": "Radio",
+   "categories": [
+    "Radio"
+   ],
+   "min_sdk": 29,
+   "target_sdk": 37,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "GPL-3.0-only",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  },
+  {
+   "package": "ac.amalfi.cloudsound",
+   "name": "CloudSound - SoundCloud facilitator for Podcini.A",
+   "version": "1.2.0",
+   "version_code": 14,
+   "url": "https://f-droid.org/repo/ac.amalfi.cloudsound_14.apk",
+   "size": 2422715,
+   "sha256": "a85fd500c09e8a0a07aa30d2283cda9be29659acb4f1bcebdac8b06309d67e53",
+   "category": "Podcast",
+   "categories": [
+    "Podcast"
+   ],
+   "min_sdk": 26,
+   "target_sdk": 37,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "GPL-3.0-only",
+   "last_updated": 1797792614445,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.food.opencook",
+   "name": "openCook",
+   "version": "0.5",
+   "version_code": 5,
+   "url": "https://f-droid.org/repo/com.food.opencook_5.apk",
+   "size": 8519618,
+   "sha256": "0baded052fc5f9b2936d2f59d2810ed4ca4600cc797c5d63ab3a8e390e1d2795",
+   "category": "Recipe Manager",
+   "categories": [
+    "Recipe Manager"
+   ],
+   "min_sdk": 30,
+   "target_sdk": 37,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "GPL-3.0-or-later",
+   "last_updated": 1797792614445,
+   "source": "F-Droid"
+  },
+  {
+   "package": "io.github.wildebeast2521.kalimory",
+   "name": "Kalimory",
+   "version": "1.4.1",
+   "version_code": 12,
+   "url": "https://f-droid.org/repo/io.github.wildebeast2521.kalimory_12.apk",
+   "size": 6192909,
+   "sha256": "6ed407e55df947860af2464386c16a65b3453a9e9fb6641f7c28953e3a2ce3cf",
+   "category": "Workout",
+   "categories": [
+    "Workout"
+   ],
+   "min_sdk": 26,
+   "target_sdk": 35,
+   "nativecode": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "license": "GPL-3.0-only",
+   "last_updated": 1797792614445,
+   "source": "F-Droid"
+  },
+  {
+   "package": "com.brahmadeo.supertonic.tts",
+   "name": "Supertonic TTS",
+   "version": "3.3.7",
+   "version_code": 26000004,
+   "url": "https://f-droid.org/repo/com.brahmadeo.supertonic.tts_26000004.apk",
+   "size": 29984681,
+   "sha256": "6676ca956693e4f8da51534296aa883f8aeba745c075285f66775fb9f74a60a2",
+   "category": "Text to Speech",
+   "categories": [
+    "Text to Speech"
+   ],
+   "min_sdk": 24,
+   "target_sdk": 37,
+   "nativecode": [
+    "x86_64"
+   ],
+   "license": "GPL-3.0-only",
+   "last_updated": 1798043881378,
+   "source": "F-Droid"
+  }
+ ]
+}
