@@ -40,6 +40,34 @@ dynamic difference: confidence from evidence level
 (L0=0.40/L1=0.65/L2=0.85/L3=0.98), SSVC exploitation upgraded by
 observed evidence. See docs/SCORING.md.
 
-## Quick start (host)
+## Install on Kali Linux (like any other tool)
+
+```bash
+git clone https://github.com/sundas120/DynaHook.git
+cd DynaHook
+./install.sh
+dynahook doctor
+```
+
+`install.sh` checks for Kali/Debian, apt-installs the host dependencies
+(adb — `adb` or `android-sdk-platform-tools` package, python3-venv, cmake,
+a JRE), creates `.venv`, extracts the prebuilt agent/injector binaries,
+and installs a `dynahook` launcher in `~/.local/bin` (it prints a PATH
+note if that directory is not on your `PATH` yet). It is idempotent and
+non-destructive — re-running it is safe.
+
+Dynamic runs also need an Android 11 / API 30 x86_64 emulator
+(`google_apis` image, so `adb root` works) with KVM — full setup in
+[docs/KALI.md](docs/KALI.md). Then:
+
+```bash
+dynahook doctor
+dynahook run --apk app.apk --findings static.json
+```
+
+Uninstall: `rm -f ~/.local/bin/dynahook` and delete the clone. Apt
+packages and the Android SDK/AVD are left in place on purpose.
+
+## Quick start (host, manual)
     python -m dynahook doctor
     python -m dynahook run --apk app.apk --findings static.json
