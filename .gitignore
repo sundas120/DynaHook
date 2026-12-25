@@ -4,3 +4,4 @@ sessions/
 *.so
 agent/build/
 dist/
+.venv/
