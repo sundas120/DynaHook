@@ -33,6 +33,13 @@ or intentionally vulnerable lab apps.
   PENDING lab verification — see docs/LAB_VERIFICATION.md.
   Nothing beyond the evidence above is claimed.
 
+## Scoring
+Same Risk Engine as AMASA static: CVSS + EPSS/LEV estimates + DREAD +
+SSVC -> composite 0-100, session risk = 0.6*max + 0.4*mean. Only
+dynamic difference: confidence from evidence level
+(L0=0.40/L1=0.65/L2=0.85/L3=0.98), SSVC exploitation upgraded by
+observed evidence. See docs/SCORING.md.
+
 ## Quick start (host)
     python -m dynahook doctor
     python -m dynahook run --apk app.apk --findings static.json
