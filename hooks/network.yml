@@ -1,0 +1,16 @@
+module: network
+owasp: M5
+rate_limit_per_sec: 200
+hooks:
+  - class: java.net.URL
+    method: openConnection
+    capture: args,return,stack
+    redact: sensitive
+  - class: okhttp3.CertificatePinner
+    method: check
+    capture: args,return,stack
+    redact: sensitive
+  - class: javax.net.ssl.SSLContext
+    method: init
+    capture: args,return,stack
+    redact: sensitive
