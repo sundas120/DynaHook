@@ -1,0 +1,16 @@
+module: webview
+owasp: M8
+rate_limit_per_sec: 200
+hooks:
+  - class: android.webkit.WebView
+    method: loadUrl
+    capture: args,return,stack
+    redact: sensitive
+  - class: android.webkit.WebView
+    method: addJavascriptInterface
+    capture: args,return,stack
+    redact: sensitive
+  - class: android.webkit.WebSettings
+    method: setJavaScriptEnabled
+    capture: args,return,stack
+    redact: sensitive
