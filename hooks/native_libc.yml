@@ -1,0 +1,16 @@
+module: native_libc
+owasp: M9
+rate_limit_per_sec: 200
+hooks:
+  - library: libc.so
+    symbol: open
+    capture: args,return
+  - library: libc.so
+    symbol: connect
+    capture: args,return
+  - library: libssl.so
+    symbol: SSL_read
+    capture: args,return,buffer
+  - library: libssl.so
+    symbol: SSL_write
+    capture: args,return,buffer
