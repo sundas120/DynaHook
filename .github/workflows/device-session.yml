@@ -63,7 +63,8 @@ jobs:
             sleep 2
             ssh -p 443 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ServerAliveInterval=30 -R0:localhost:8765 free@a.pinggy.io > lab-output/tunnel.log 2>&1 &
             sleep 10
-            grep -o 'https://[a-z0-9.-]*\.pinggy[a-z0-9.-]*' lab-output/tunnel.log | head -1 | sed 's/^/TUNNEL_URL /' || cat lab-output/tunnel.log
+            grep -Eo 'https://[a-z0-9.-]+\.pinggy\.(link|io)' lab-output/tunnel.log | grep -v dashboard | head -1 | sed 's/^/TUNNEL_URL /' || cat lab-output/tunnel.log
+            cat lab-output/tunnel.log
             echo "Open the TUNNEL_URL above: real Pixel 5 screen, tap to control, Auto Explore + Inject buttons inside."
             sleep 3300
             adb logcat -d > lab-output/logcat.txt || true
