@@ -79,12 +79,12 @@ def test_finding_risk_index_rubric_and_official_na():
     assert finding_risk("X", business_criticality="unknown")[
         "amasa_index"] is None
     # Rubric default + configurability.
-    assert default_business_criticality("NETWORK", "HIGH") == 0.90
+    assert default_business_criticality("NETWORK", "HIGH") == 0.85
     assert default_business_criticality(
         "NETWORK", "HIGH",
         {"category_base": {"NETWORK": 0.5}}) == 0.55
     assert finding_risk("X", category="NETWORK", severity="HIGH")[
-        "business_criticality"] == 0.90
+        "business_criticality"] == 0.85
 
 
 def test_session_summary_amasa_index_and_report(tmp_path):
