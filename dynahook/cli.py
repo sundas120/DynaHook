@@ -124,6 +124,34 @@ def cmd_bench(args):
                      indent=2))
     return 0
 
+def cmd_manual(args):
+    """Manual exploration control: tap/swipe/text/key/screenshot/dump.
+    Available during auto exploration (when blocked) and after it ends."""
+    from . import manual as M
+    if not _need_device():
+        print("Manual control needs the Android 11 emulator/device; "
+              "no action was sent.")
+        return 1
+    try:
+        if args.action == "tap":
+            ok, out = M.tap(args.x, args.y)
+        elif args.action == "swipe":
+            ok, out = M.swipe(args.x, args.y, args.x2, args.y2)
+        elif args.action == "text":
+            ok, out = M.send_text(args.text)
+        elif args.action == "key":
+            ok, out = M.key(args.key)
+        elif args.action == "screenshot":
+            print(M.screenshot(args.out)); return 0
+        elif args.action == "dump":
+            print(M.ui_dump()[:4000]); return 0
+        else:
+            print(f"unknown manual action {args.action}"); return 2
+    except RuntimeError as e:
+        print(f"manual {args.action} failed: {e}"); return 1
+    print(out or f"manual {args.action} sent")
+    return 0 if ok else 1
+
 def cmd_repl(args):
     print("dynahook repl: interactive control lands with P1 agent control "
           "channel verification on emulator.")
@@ -157,6 +185,17 @@ def main(argv=None):
     re_.add_argument("--format", default="json", choices=["json","html"]); re_.set_defaults(fn=cmd_report)
     sv = sub.add_parser("serve"); sv.add_argument("--port", type=int, default=8765)
     sv.set_defaults(fn=cmd_serve)
+    mn = sub.add_parser("manual", help="manual exploration control")
+    mn.add_argument("action", choices=["tap", "swipe", "text", "key",
+                                       "screenshot", "dump"])
+    mn.add_argument("x", nargs="?", type=int, default=0)
+    mn.add_argument("y", nargs="?", type=int, default=0)
+    mn.add_argument("x2", nargs="?", type=int, default=0)
+    mn.add_argument("y2", nargs="?", type=int, default=0)
+    mn.add_argument("--text", default="")
+    mn.add_argument("--key", default="back")
+    mn.add_argument("--out", default="manual-screenshot.png")
+    mn.set_defaults(fn=cmd_manual)
     args = ap.parse_args(argv)
     return args.fn(args)
 
