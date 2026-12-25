@@ -1,0 +1,11 @@
+# allsafe (t0thkr1s/allsafe-android) - intentionally vulnerable training app.
+# Expected evidence levels are targets to verify on-device, NOT results.
+# Package verified from v.1.6 APK manifest: infosecadventures.allsafe
+allsafe:
+  insecure_storage: L1
+  weak_crypto: L1
+  ssl_validation_disabled: L1
+  exported_component: L1
+  webview_misconfig: L1
+  hardcoded_secret: L1
+  deeplink_hijack: L1
