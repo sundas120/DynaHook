@@ -1,0 +1,1985 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:," />
+<title>DynaHook Dynamic Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  :root{
+    --navy:#0b1b33; --navy-2:#10263f; --navy-3:#1a3657;
+    --bg:#eef1f6; --card:#ffffff; --line:#dde3ec; --line-soft:#e8edf4;
+    --ink:#16233a; --muted:#63738c; --faint:#8b99af;
+    --accent:#0d7a6f; --accent-ink:#0a5f56; --accent-soft:#e2f2ef;
+    --blue:#2456a6; --blue-soft:#e5edf9;
+    --amber:#b26a00; --amber-soft:#fdf0dc;
+    --red:#b3261e; --red-soft:#fbe9e7;
+    --violet:#5b4bc4; --violet-soft:#ebe8fb;
+    --radius:14px;
+    --shadow:0 1px 2px rgba(16,32,58,.05), 0 8px 24px -18px rgba(16,32,58,.35);
+  }
+  html,body{ margin:0; padding:0; }
+  body{
+    font-family:"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    background:var(--bg); color:var(--ink);
+    padding-bottom:max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+    -webkit-font-smoothing:antialiased;
+  }
+  button, a.btn { min-height:40px; font:inherit; cursor:pointer; }
+  button:focus-visible, a:focus-visible, label:focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
+  .mono{ font-family:"IBM Plex Mono", ui-monospace, monospace; }
+
+  .layout{ display:grid; grid-template-columns:232px minmax(0,1fr); min-height:100vh; }
+
+  /* ---------- Sidebar ---------- */
+  .sidebar{
+    background:linear-gradient(180deg, var(--navy) 0%, #0d2038 100%);
+    color:#c7d4e8; padding:22px 16px 18px;
+    display:flex; flex-direction:column; gap:22px;
+    position:sticky; top:0; height:100vh;
+  }
+  .brand{ display:flex; align-items:center; gap:11px; padding:2px 6px; }
+  .brand-mark{
+    width:38px; height:38px; border-radius:10px; flex:none;
+    background:linear-gradient(145deg,#12897b,#0b5f56);
+    display:grid; place-items:center; color:#fff;
+  }
+  .brand-name{ color:#fff; font-weight:700; font-size:17px; letter-spacing:.2px; line-height:1.15; }
+  .brand-sub{ font-size:11.5px; color:#8fa6c4; }
+  .nav{ display:flex; flex-direction:column; gap:3px; }
+  .nav-label{ font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:#6f87a8; padding:8px 10px 5px; }
+  .nav a{
+    display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:9px;
+    color:#c7d4e8; text-decoration:none; font-size:14px; font-weight:500; min-height:40px;
+  }
+  .nav a svg{ flex:none; opacity:.85; }
+  .nav a:hover{ background:var(--navy-2); color:#fff; }
+  .nav a.active{ background:var(--navy-3); color:#fff; box-shadow:inset 2px 0 0 #2bb3a2; }
+  .side-note{
+    margin-top:auto; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1);
+    border-radius:12px; padding:13px 14px; font-size:12.5px; line-height:1.55; color:#a9bed9;
+  }
+  .side-note strong{ color:#fff; display:block; font-size:13px; margin-bottom:3px; }
+  .side-note a{ color:#5fd3c2; font-weight:600; text-decoration:none; }
+  .side-note a:hover{ text-decoration:underline; }
+
+  /* ---------- Main ---------- */
+  .main{ padding:26px 28px 40px; min-width:0; }
+  .page-head{ display:flex; flex-wrap:wrap; align-items:flex-end; gap:14px 20px; margin-bottom:18px; }
+  .page-head h1{ font-size:25px; margin:0 0 4px; letter-spacing:-.01em; }
+  .page-head p{ margin:0; color:var(--muted); font-size:14px; max-width:62ch; line-height:1.5; }
+  .head-status{ margin-left:auto; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .pill{
+    display:inline-flex; align-items:center; gap:7px; padding:6px 12px; border-radius:999px;
+    font-size:12.5px; font-weight:600; background:#fff; border:1px solid var(--line); color:var(--muted);
+  }
+  .pill .dot{ width:8px; height:8px; border-radius:50%; background:#b7c2d4; flex:none; }
+  .pill.running{ color:var(--accent-ink); border-color:#bfe0da; background:var(--accent-soft); }
+  .pill.running .dot{ background:var(--accent); animation:pulse 1.2s ease-in-out infinite; }
+  .pill.done{ color:var(--blue); border-color:#c3d4ef; background:var(--blue-soft); }
+  .pill.done .dot{ background:var(--blue); }
+  @keyframes pulse{ 0%,100%{opacity:1} 50%{opacity:.35} }
+  @media (prefers-reduced-motion: reduce){ .pill.running .dot{ animation:none; } }
+
+  .sim-banner{
+    display:flex; gap:12px; align-items:flex-start;
+    background:var(--amber-soft); border:1px solid #f0d9ae; color:#6b4403;
+    border-radius:var(--radius); padding:13px 16px; font-size:13.5px; line-height:1.55; margin-bottom:18px;
+  }
+  .sim-banner svg{ flex:none; margin-top:1px; }
+  .sim-banner strong{ color:#54350a; }
+  .sim-banner a{ color:#8a5700; font-weight:700; }
+
+  .grid{
+    display:grid; gap:18px; align-items:start;
+    grid-template-columns:minmax(280px,340px) minmax(320px,1fr) minmax(300px,380px);
+  }
+  .col{ display:flex; flex-direction:column; gap:18px; min-width:0; }
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+    box-shadow:var(--shadow); padding:18px;
+  }
+  .card h2{ font-size:15px; margin:0 0 4px; }
+  .card .sub{ font-size:12.5px; color:var(--muted); margin:0 0 14px; line-height:1.5; }
+
+  /* Upload */
+  .drop{
+    border:1.5px dashed #b9c6da; border-radius:12px; padding:20px 16px; text-align:center;
+    background:#f8fafd; transition:border-color .15s, background .15s; cursor:pointer; display:block;
+  }
+  .drop:hover, .drop.over{ border-color:var(--accent); background:var(--accent-soft); }
+  .drop svg{ color:var(--faint); margin-bottom:8px; }
+  .drop .big{ font-weight:600; font-size:14.5px; }
+  .drop .small{ font-size:12.5px; color:var(--muted); margin-top:3px; line-height:1.5; }
+  .drop input{ position:absolute; width:1px; height:1px; opacity:0; overflow:hidden; }
+  .file-chip{
+    display:none; align-items:center; gap:12px; margin-top:12px;
+    border:1px solid var(--line); border-radius:12px; padding:11px 13px; background:#fff;
+  }
+  .file-chip.show{ display:flex; }
+  .file-ico{
+    width:38px; height:38px; border-radius:9px; flex:none; display:grid; place-items:center;
+    background:var(--accent-soft); color:var(--accent-ink); font-weight:700; font-size:11px;
+    font-family:"IBM Plex Mono", monospace;
+  }
+  .file-meta{ min-width:0; flex:1; }
+  .file-name{ font-weight:600; font-size:13.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .file-detail{ font-size:12px; color:var(--muted); }
+  .file-clear{
+    border:1px solid var(--line); background:#fff; border-radius:8px; width:36px; height:36px;
+    display:grid; place-items:center; color:var(--muted); flex:none; padding:0;
+  }
+  .sample-row{ display:flex; align-items:center; gap:10px; margin-top:12px; font-size:12.5px; color:var(--muted); flex-wrap:wrap; }
+  .link-btn{
+    border:none; background:none; color:var(--blue); font-weight:600; font-size:12.5px;
+    padding:6px 2px; min-height:36px; text-decoration:underline; text-underline-offset:3px;
+  }
+
+  .actions{ display:grid; grid-template-columns:1fr 1.4fr; gap:10px; margin-top:16px; }
+  .btn{
+    border-radius:10px; border:1px solid var(--line); background:#fff; color:var(--ink);
+    font-weight:600; font-size:14px; padding:10px 14px;
+    display:inline-flex; align-items:center; justify-content:center; gap:8px; text-decoration:none;
+  }
+  .btn:hover:not(:disabled){ border-color:#b9c6da; background:#f8fafd; }
+  .btn.primary{ background:var(--accent); border-color:var(--accent); color:#fff; }
+  .btn.primary:hover:not(:disabled){ background:var(--accent-ink); border-color:var(--accent-ink); }
+  .btn:disabled{ opacity:.45; cursor:not-allowed; }
+  .actions-sub{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; }
+  .btn.ghost{ font-size:13px; color:var(--muted); }
+
+  .progress-wrap{ margin-top:16px; display:none; }
+  .progress-wrap.show{ display:block; }
+  .progress-top{ display:flex; justify-content:space-between; font-size:12.5px; color:var(--muted); margin-bottom:7px; gap:10px; }
+  .progress-top .step-name{ color:var(--ink); font-weight:600; }
+  .bar{ height:8px; border-radius:99px; background:var(--line-soft); overflow:hidden; }
+  .bar > div{ height:100%; width:0%; border-radius:99px; background:linear-gradient(90deg,#12897b,#2bb3a2); transition:width .5s ease; }
+
+  /* Hook module chips */
+  .chips{ display:flex; flex-wrap:wrap; gap:8px; }
+  .chip{
+    border:1px solid var(--line); background:#fff; border-radius:999px; padding:7px 13px;
+    font-size:13px; font-weight:500; color:var(--muted); min-height:38px;
+    display:inline-flex; align-items:center; gap:7px;
+  }
+  .chip .cdot{ width:8px; height:8px; border-radius:50%; background:#c4cfe0; }
+  .chip[aria-pressed="true"]{ color:var(--ink); border-color:#a9c8c2; background:var(--accent-soft); }
+  .chip[aria-pressed="true"] .cdot{ background:var(--accent); }
+
+  /* Session steps */
+  .steps{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; }
+  .steps li{
+    display:flex; gap:12px; padding:10px 0; border-bottom:1px solid var(--line-soft);
+    font-size:13.5px; align-items:flex-start;
+  }
+  .steps li:last-child{ border-bottom:none; padding-bottom:2px; }
+  .step-ico{
+    width:24px; height:24px; border-radius:50%; flex:none; display:grid; place-items:center;
+    border:1.5px solid var(--line); color:var(--faint); font-size:11px; font-weight:700;
+    font-family:"IBM Plex Mono", monospace; background:#fff; margin-top:1px;
+  }
+  .steps li .st-title{ font-weight:600; }
+  .steps li .st-desc{ color:var(--muted); font-size:12.5px; line-height:1.45; }
+  .steps li.active .step-ico{ border-color:var(--accent); color:var(--accent-ink); background:var(--accent-soft); animation:pulse 1.2s ease-in-out infinite; }
+  .steps li.done .step-ico{ border-color:var(--accent); background:var(--accent); color:#fff; animation:none; }
+  .steps li.done .st-title{ color:var(--accent-ink); }
+
+  /* ---------- Phone ---------- */
+  .phone-col{ display:flex; flex-direction:column; align-items:center; gap:14px; }
+  .phone-label{
+    display:inline-flex; align-items:center; gap:8px; font-size:12.5px; font-weight:600;
+    color:#6b4403; background:var(--amber-soft); border:1px solid #f0d9ae;
+    padding:6px 13px; border-radius:999px; text-align:center;
+  }
+  .phone{
+    width:min(342px, 92vw); aspect-ratio: 342 / 700;
+    background:#101418; border-radius:46px; padding:11px;
+    box-shadow:0 30px 60px -28px rgba(11,27,51,.55), 0 0 0 2px #2a3138, inset 0 0 0 2px #000;
+    position:relative; flex:none;
+  }
+  .phone::before, .phone::after{ /* side buttons */
+    content:""; position:absolute; right:-3px; width:3px; border-radius:2px; background:#2a3138;
+  }
+  .phone::before{ top:150px; height:64px; }
+  .phone::after{ top:226px; height:96px; }
+  .screen{
+    position:relative; width:100%; height:100%; border-radius:36px; overflow:hidden;
+    background:#0d1b2e; color:#fff;
+  }
+  .punch{
+    position:absolute; top:13px; left:50%; transform:translateX(-50%);
+    width:13px; height:13px; border-radius:50%; background:#05080c; z-index:30;
+    box-shadow:inset 0 0 3px 1px #1c2f4a;
+  }
+  .statusbar{
+    position:absolute; top:0; left:0; right:0; z-index:25;
+    display:flex; justify-content:space-between; align-items:center;
+    padding:12px 22px 6px; font-size:12.5px; font-weight:600; pointer-events:none;
+  }
+  .status-icons{ display:flex; align-items:center; gap:6px; }
+  .gesture{
+    position:absolute; bottom:7px; left:50%; transform:translateX(-50%);
+    width:118px; height:4.5px; border-radius:99px; background:rgba(255,255,255,.75); z-index:25; pointer-events:none;
+  }
+  .screen.dark-ui .gesture{ background:rgba(20,35,60,.55); }
+  .screen.dark-ui .statusbar{ color:#16233a; }
+
+  .pscreen{
+    position:absolute; inset:0; opacity:0; pointer-events:none;
+    transform:translateX(14px); transition:opacity .38s ease, transform .38s ease;
+    display:flex; flex-direction:column;
+  }
+  .pscreen.active{ opacity:1; pointer-events:auto; transform:none; }
+  @media (prefers-reduced-motion: reduce){ .pscreen{ transition:none; transform:none; } }
+
+  /* Home screen */
+  .home{
+    background:
+      radial-gradient(120% 70% at 85% -10%, rgba(43,179,162,.55), transparent 60%),
+      radial-gradient(110% 80% at -10% 110%, rgba(36,86,166,.65), transparent 60%),
+      linear-gradient(165deg,#123a5e 0%, #0d2748 55%, #0a1c36 100%);
+    padding:56px 20px 26px;
+  }
+  .home-clock{ font-size:44px; font-weight:300; letter-spacing:.01em; line-height:1; margin-top:14px; }
+  .home-date{ font-size:13.5px; color:#bcd2ec; margin-top:6px; }
+  .home-widget{
+    margin-top:20px; background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.16);
+    border-radius:18px; padding:13px 15px; display:flex; align-items:center; gap:12px; backdrop-filter:blur(4px);
+  }
+  .home-widget .w-ico{ width:36px; height:36px; border-radius:10px; background:rgba(255,255,255,.18); display:grid; place-items:center; flex:none; }
+  .home-widget .w-t{ font-size:13px; font-weight:600; }
+  .home-widget .w-s{ font-size:11.5px; color:#bcd2ec; }
+  .app-grid{
+    margin-top:26px; display:grid; grid-template-columns:repeat(4,1fr); gap:20px 8px;
+  }
+  .app{ display:flex; flex-direction:column; align-items:center; gap:6px; font-size:11px; color:#e8f0fb; text-align:center; }
+  .app-ico{
+    width:52px; height:52px; border-radius:15px; display:grid; place-items:center;
+    color:#fff; box-shadow:0 6px 14px -8px rgba(0,0,0,.6);
+  }
+  .app.target .app-ico{ background:linear-gradient(145deg,#12897b,#0a4f47); outline:2px solid rgba(95,211,194,.0); }
+  .app.target.installed .app-ico{ outline-color:rgba(95,211,194,.85); }
+  .app.target .app-name{ max-width:68px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .app.target:not(.installed){ opacity:.38; filter:grayscale(.7); }
+  .searchbar{
+    margin-top:auto; background:rgba(255,255,255,.92); color:#3c4c63; border-radius:999px;
+    padding:11px 18px; font-size:13px; display:flex; align-items:center; gap:10px;
+  }
+  .dock{
+    margin-top:16px; background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.14);
+    border-radius:24px; padding:12px 14px; display:flex; justify-content:space-around;
+  }
+  .dock .app-ico{ width:50px; height:50px; }
+
+  /* Install dialog */
+  .install-dialog{
+    position:absolute; left:18px; right:18px; bottom:88px; z-index:20;
+    background:#fff; color:var(--ink); border-radius:20px; padding:18px;
+    box-shadow:0 24px 44px -18px rgba(0,0,0,.55);
+    opacity:0; transform:translateY(16px); pointer-events:none; transition:opacity .3s, transform .3s;
+  }
+  .install-dialog.show{ opacity:1; transform:none; }
+  .install-dialog .id-head{ display:flex; gap:12px; align-items:center; margin-bottom:12px; }
+  .install-dialog .id-ico{
+    width:44px; height:44px; border-radius:12px; flex:none; display:grid; place-items:center;
+    background:linear-gradient(145deg,#12897b,#0a4f47); color:#fff;
+  }
+  .install-dialog .id-name{ font-weight:700; font-size:14.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:190px; }
+  .install-dialog .id-sub{ font-size:12px; color:var(--muted); }
+  .install-dialog .bar{ background:var(--line-soft); }
+  .install-dialog .id-status{ font-size:12px; color:var(--muted); margin-top:9px; display:flex; justify-content:space-between; }
+
+  /* Agent badge */
+  .agent-badge{
+    position:absolute; top:48px; right:14px; z-index:22;
+    display:none; align-items:center; gap:7px;
+    background:rgba(8,24,20,.88); color:#7fe6d4; border:1px solid rgba(95,211,194,.5);
+    font-family:"IBM Plex Mono", monospace; font-size:10.5px; font-weight:600;
+    padding:6px 10px; border-radius:999px;
+  }
+  .agent-badge.show{ display:inline-flex; }
+  .agent-badge .dot{ width:7px; height:7px; border-radius:50%; background:#2bb3a2; animation:pulse 1.2s infinite; }
+
+  /* Target app screens */
+  .app-screen{ background:#f4f6fa; color:var(--ink); padding:52px 0 30px; }
+  .appbar{
+    display:flex; align-items:center; gap:12px; padding:10px 20px 14px;
+    border-bottom:1px solid var(--line-soft); background:#fff;
+  }
+  .appbar .ab-ico{ width:34px; height:34px; border-radius:9px; background:linear-gradient(145deg,#12897b,#0a4f47); display:grid; place-items:center; color:#fff; flex:none; }
+  .appbar .ab-t{ font-weight:700; font-size:15.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:200px; }
+  .appbar .ab-s{ font-size:11.5px; color:var(--muted); }
+  .app-body{ padding:20px; display:flex; flex-direction:column; gap:14px; overflow:hidden; }
+  .field label{ display:block; font-size:12px; font-weight:600; color:var(--muted); margin-bottom:6px; }
+  .field .input{
+    background:#fff; border:1.5px solid var(--line); border-radius:11px; padding:12px 14px;
+    font-size:14px; min-height:46px; display:flex; align-items:center; color:var(--ink);
+    font-family:"IBM Plex Mono", monospace;
+  }
+  .field .input.typing{ border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+  .field .input .caret{ width:2px; height:17px; background:var(--accent); margin-left:2px; animation:pulse .8s infinite; display:none; }
+  .field .input.typing .caret{ display:block; }
+  .phone-btn{
+    background:var(--accent); color:#fff; border:none; border-radius:11px; padding:14px;
+    font-weight:700; font-size:14.5px; text-align:center; width:100%;
+  }
+  .phone-btn.pressed{ background:var(--accent-ink); transform:scale(.985); }
+  .auto-note{
+    display:flex; gap:8px; align-items:center; font-size:11.5px; color:var(--accent-ink);
+    background:var(--accent-soft); border-radius:9px; padding:9px 11px; font-weight:600;
+  }
+  .menu-item{
+    display:flex; align-items:center; gap:13px; background:#fff; border:1px solid var(--line-soft);
+    border-radius:14px; padding:14px 15px; text-align:left; width:100%;
+  }
+  .menu-item .mi-ico{ width:40px; height:40px; border-radius:11px; display:grid; place-items:center; flex:none; }
+  .menu-item .mi-t{ font-weight:600; font-size:14px; }
+  .menu-item .mi-s{ font-size:12px; color:var(--muted); }
+  .menu-item .mi-check{ margin-left:auto; color:var(--accent); display:none; flex:none; }
+  .menu-item.visited .mi-check{ display:block; }
+  .menu-item.pressed{ border-color:#a9c8c2; background:var(--accent-soft); }
+  .detail-code{
+    background:#0d2038; color:#a9e8dc; border-radius:12px; padding:14px;
+    font-family:"IBM Plex Mono", monospace; font-size:11.5px; line-height:1.7; white-space:pre-wrap; word-break:break-word;
+  }
+  .detail-desc{ font-size:13px; color:var(--muted); line-height:1.6; margin:0; }
+  .toast{
+    position:absolute; left:50%; bottom:52px; transform:translate(-50%, 14px); z-index:24;
+    background:rgba(13,27,46,.94); color:#fff; font-size:12.5px; font-weight:500;
+    padding:10px 16px; border-radius:999px; opacity:0; pointer-events:none;
+    transition:opacity .3s, transform .3s; white-space:nowrap; max-width:92%;
+    overflow:hidden; text-overflow:ellipsis;
+  }
+  .toast.show{ opacity:1; transform:translate(-50%,0); }
+
+  /* Tap indicator */
+  .tap{
+    position:absolute; z-index:26; width:34px; height:34px; margin:-17px 0 0 -17px;
+    border-radius:50%; border:2.5px solid rgba(43,179,162,.95);
+    background:rgba(43,179,162,.22); pointer-events:none; opacity:0;
+    left:50%; top:50%;
+  }
+  .tap.go{ animation:tapgo .55s ease-out; }
+  @keyframes tapgo{
+    0%{ opacity:0; transform:scale(1.5); }
+    25%{ opacity:1; transform:scale(.72); }
+    100%{ opacity:0; transform:scale(1.25); }
+  }
+  @media (prefers-reduced-motion: reduce){ .tap.go{ animation:none; opacity:0; } }
+
+  .phone-caption{ font-size:12.5px; color:var(--muted); text-align:center; max-width:340px; line-height:1.55; }
+
+  /* ---------- Right column ---------- */
+  .stats{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .stat{ background:#f8fafd; border:1px solid var(--line-soft); border-radius:12px; padding:12px; text-align:center; }
+  .stat .v{ font-size:21px; font-weight:700; font-family:"IBM Plex Mono", monospace; }
+  .stat .k{ font-size:11px; color:var(--muted); margin-top:2px; line-height:1.35; }
+  .cov-row{ display:flex; justify-content:space-between; font-size:12.5px; color:var(--muted); margin:14px 0 7px; }
+  .cov-row strong{ color:var(--ink); }
+
+  .evidence{ display:grid; grid-template-columns:repeat(4,1fr); gap:9px; }
+  .ev{
+    border:1px solid var(--line); border-radius:12px; padding:11px 8px; text-align:center;
+    background:#fbfcfe; transition:background .3s, border-color .3s;
+  }
+  .ev .lv{ font-family:"IBM Plex Mono", monospace; font-weight:700; font-size:15px; color:var(--faint); }
+  .ev .lb{ font-size:10.5px; color:var(--muted); line-height:1.35; margin-top:3px; }
+  .ev.on{ background:var(--accent-soft); border-color:#a9c8c2; }
+  .ev.on .lv{ color:var(--accent-ink); }
+  .ev.on .lb{ color:var(--accent-ink); }
+
+  .log-head{ display:flex; align-items:center; gap:10px; margin-bottom:4px; }
+  .log-head h2{ margin:0; }
+  .sim-tag{
+    font-size:10.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase;
+    color:#8a5700; background:var(--amber-soft); border:1px solid #f0d9ae;
+    padding:3px 8px; border-radius:999px;
+  }
+  .log{
+    height:330px; overflow-y:auto; border:1px solid var(--line-soft); border-radius:12px;
+    background:#0d2038; padding:12px 13px; display:flex; flex-direction:column; gap:9px;
+    scrollbar-width:thin;
+  }
+  .log-empty{ color:#7d94b5; font-size:12.5px; line-height:1.6; font-family:"IBM Plex Mono", monospace; }
+  .evt{ display:flex; gap:9px; align-items:flex-start; font-size:12px; line-height:1.5; }
+  .evt .time{ color:#6f87a8; font-family:"IBM Plex Mono", monospace; font-size:11px; flex:none; padding-top:2px; }
+  .evt .tag{
+    flex:none; font-family:"IBM Plex Mono", monospace; font-size:10px; font-weight:700;
+    padding:2.5px 7px; border-radius:6px; letter-spacing:.03em; margin-top:1px;
+  }
+  .tag.sys{ background:#1a3657; color:#a9c6ea; }
+  .tag.crypto{ background:#3a2a12; color:#f2c879; }
+  .tag.storage{ background:#123a33; color:#7fe6d4; }
+  .tag.network{ background:#17294d; color:#93b8f5; }
+  .tag.webview{ background:#2c2456; color:#c3b8f7; }
+  .tag.ui{ background:#243447; color:#c7d4e8; }
+  .evt .msg{ color:#dbe7f5; font-family:"IBM Plex Mono", monospace; font-size:11.5px; word-break:break-word; }
+  .evt .msg .dim{ color:#7d94b5; }
+
+  .pipeline{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:0; }
+  .pipeline li{ display:flex; gap:12px; position:relative; padding-bottom:16px; font-size:13.5px; }
+  .pipeline li:last-child{ padding-bottom:2px; }
+  .pipeline li::before{
+    content:""; position:absolute; left:11px; top:26px; bottom:2px; width:2px; background:var(--line);
+  }
+  .pipeline li:last-child::before{ display:none; }
+  .pl-ico{
+    width:24px; height:24px; border-radius:50%; flex:none; display:grid; place-items:center;
+    background:var(--blue-soft); color:var(--blue); z-index:1;
+  }
+  .pipeline .pl-t{ font-weight:600; }
+  .pipeline .pl-d{ color:var(--muted); font-size:12.5px; line-height:1.5; }
+  .pipeline .pl-d code{ font-family:"IBM Plex Mono", monospace; font-size:11.5px; background:#f0f3f8; padding:1px 5px; border-radius:5px; }
+  .actions-link{ width:100%; margin-top:14px; background:var(--navy); border-color:var(--navy); color:#fff; }
+  .actions-link:hover{ background:var(--navy-3); border-color:var(--navy-3); }
+
+  .summary{ display:none; }
+  .summary.show{ display:block; }
+  .summary .sum-grid{ display:grid; grid-template-columns:1fr 1fr; gap:9px; margin:12px 0; }
+  .summary .sum-item{ background:#f8fafd; border:1px solid var(--line-soft); border-radius:10px; padding:10px 12px; font-size:12.5px; color:var(--muted); }
+  .summary .sum-item strong{ display:block; color:var(--ink); font-size:14px; margin-bottom:1px; }
+  .summary p{ font-size:12.5px; color:var(--muted); line-height:1.6; margin:0; }
+
+  footer{ margin-top:26px; font-size:12.5px; color:var(--faint); line-height:1.6; }
+  footer a{ color:var(--blue); font-weight:600; }
+
+  /* ---------- Test targets ---------- */
+  .target-picker{ margin-top:14px; }
+  .tp-head{ font-size:12.5px; font-weight:700; margin-bottom:8px; }
+  .tp-head span{ color:var(--muted); font-weight:500; }
+  .target-list{ display:flex; flex-direction:column; gap:8px; }
+  .target-btn{
+    display:flex; align-items:center; gap:11px; text-align:left; width:100%;
+    border:1px solid var(--line); background:#fff; border-radius:11px; padding:10px 12px;
+  }
+  .target-btn:hover{ border-color:#b9c6da; background:#f8fafd; }
+  .target-btn.selected{ border-color:#a9c8c2; background:var(--accent-soft); }
+  .target-btn .t-ico{
+    width:34px; height:34px; border-radius:9px; flex:none; display:grid; place-items:center;
+    background:var(--blue-soft); color:var(--blue); font-family:"IBM Plex Mono",monospace;
+    font-size:10.5px; font-weight:700;
+  }
+  .target-btn.selected .t-ico{ background:var(--accent); color:#fff; }
+  .target-btn .t-name{ font-weight:600; font-size:13.5px; }
+  .target-btn .t-meta{ font-size:11.5px; color:var(--muted); line-height:1.4; }
+  .target-btn .t-check{ margin-left:auto; color:var(--accent-ink); display:none; flex:none; }
+  .target-btn.selected .t-check{ display:block; }
+  .tp-note{ font-size:12px; color:var(--muted); line-height:1.55; margin-top:9px; }
+  .tp-note a{ color:var(--blue); font-weight:600; }
+  .secure-toggle{
+    display:flex; gap:10px; align-items:flex-start; margin-top:13px;
+    background:var(--amber-soft); border:1px solid #f0d9ae; border-radius:11px; padding:11px 12px;
+    font-size:12.5px; line-height:1.5; color:#6b4403; cursor:pointer;
+  }
+  .secure-toggle input{ width:18px; height:18px; margin-top:1px; flex:none; accent-color:var(--amber); }
+  .secure-toggle strong{ color:#54350a; }
+
+  /* ---------- Exploration control ---------- */
+  .control-card{ width:min(342px,92vw); }
+  .control-card h2{ font-size:15px; margin:0 0 4px; }
+  .control-card .sub{ font-size:12.5px; color:var(--muted); margin:0 0 13px; line-height:1.55; }
+  .mode-row{ display:flex; align-items:center; gap:9px; flex-wrap:wrap; margin-bottom:12px; }
+  .mode-pill{
+    display:inline-flex; align-items:center; gap:7px; padding:6px 12px; border-radius:999px;
+    font-size:12.5px; font-weight:700; background:#f0f3f8; color:var(--muted); border:1px solid var(--line);
+  }
+  .mode-pill .dot{ width:8px; height:8px; border-radius:50%; background:#b7c2d4; }
+  .mode-pill.auto{ background:var(--accent-soft); color:var(--accent-ink); border-color:#bfe0da; }
+  .mode-pill.auto .dot{ background:var(--accent); animation:pulse 1.2s infinite; }
+  .mode-pill.manual{ background:var(--blue-soft); color:var(--blue); border-color:#c3d4ef; }
+  .mode-pill.manual .dot{ background:var(--blue); }
+  .mode-pill.blocked{ background:var(--red-soft); color:var(--red); border-color:#f0c4c0; }
+  .mode-pill.blocked .dot{ background:var(--red); animation:pulse 1s infinite; }
+  .manual-count{ font-size:12px; color:var(--muted); font-family:"IBM Plex Mono",monospace; }
+  .blocked-banner{
+    display:none; gap:11px; align-items:flex-start;
+    background:var(--red-soft); border:1px solid #f0c4c0; color:#7a1a15;
+    border-radius:12px; padding:12px 13px; font-size:13px; line-height:1.55; margin-bottom:12px;
+  }
+  .blocked-banner.show{ display:flex; }
+  .blocked-banner svg{ flex:none; margin-top:1px; }
+  .blocked-banner strong{ display:block; color:#5f130e; font-size:13.5px; }
+  .control-actions{ display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+  .btn.take{ background:var(--blue); border-color:var(--blue); color:#fff; grid-column:1 / -1; font-size:15px; padding:13px 14px; }
+  .btn.take:hover:not(:disabled){ background:#1c468a; border-color:#1c468a; }
+  .btn.take.attention{ animation:takePulse 1.1s ease-in-out infinite; }
+  @keyframes takePulse{ 0%,100%{ box-shadow:0 0 0 0 rgba(36,86,166,.45);} 50%{ box-shadow:0 0 0 7px rgba(36,86,166,0);} }
+  @media (prefers-reduced-motion: reduce){ .btn.take.attention{ animation:none; } .mode-pill .dot{ animation:none !important; } }
+  .btn.end{ color:var(--red); border-color:#eec9c5; }
+  .btn.end:hover:not(:disabled){ background:var(--red-soft); border-color:#e0aaa4; }
+  .control-hint{ font-size:12px; color:var(--muted); line-height:1.55; margin:11px 0 0; }
+
+  /* phone manual state + device buttons */
+  .phone.manual{ box-shadow:0 30px 60px -28px rgba(11,27,51,.55), 0 0 0 3px var(--blue), inset 0 0 0 2px #000; }
+  .phone.manual .screen{ cursor:pointer; }
+  .manual-badge{
+    position:absolute; top:48px; left:14px; z-index:22;
+    display:none; align-items:center; gap:7px;
+    background:rgba(16,38,84,.92); color:#bcd4fb; border:1px solid rgba(120,165,240,.6);
+    font-family:"IBM Plex Mono", monospace; font-size:10.5px; font-weight:700;
+    padding:6px 10px; border-radius:999px;
+  }
+  .manual-badge.show{ display:inline-flex; }
+  .manual-badge .dot{ width:7px; height:7px; border-radius:50%; background:#6ea8f2; }
+  .device-controls{ display:flex; gap:9px; width:min(342px,92vw); }
+  .device-controls .btn{ flex:1; font-size:13.5px; }
+  .device-controls .btn:disabled{ opacity:.45; }
+  button.app, button.menu-item{ font:inherit; }
+  button.app{ background:none; border:none; padding:0; cursor:pointer; }
+  .menu-item{ cursor:pointer; font:inherit; color:var(--ink); }
+  .phone-btn{ cursor:pointer; font:inherit; }
+  input.input{ width:100%; display:block; font-family:"IBM Plex Mono", monospace; outline:none; }
+  input.input:focus{ border-color:var(--blue); box-shadow:0 0 0 3px var(--blue-soft); }
+  .tag.user{ background:#17294d; color:#bcd4fb; }
+
+  /* blocked / security-check screen */
+  .blocked-screen{ background:#fdf4f3; color:var(--ink); padding:52px 0 30px; }
+  .blocked-body{ padding:22px 20px; display:flex; flex-direction:column; gap:14px; align-items:stretch; }
+  .blocked-ico{
+    width:58px; height:58px; border-radius:50%; margin:4px auto 0;
+    background:var(--red-soft); color:var(--red); display:grid; place-items:center;
+  }
+  .blocked-title{ font-size:18px; font-weight:700; text-align:center; margin:0; }
+  .blocked-desc{ font-size:13px; color:var(--muted); line-height:1.6; text-align:center; margin:0; }
+  .blocked-code{
+    background:#fff; border:1px solid #f0c4c0; border-radius:11px; padding:11px 13px;
+    font-family:"IBM Plex Mono",monospace; font-size:11.5px; color:#7a1a15; line-height:1.65;
+  }
+  .otp-input{
+    width:100%; text-align:center; font-family:"IBM Plex Mono",monospace;
+    font-size:22px; letter-spacing:.45em; padding:13px 10px 13px 18px;
+    border:1.5px solid var(--line); border-radius:11px; background:#fff; color:var(--ink); outline:none;
+  }
+  .otp-input:focus{ border-color:var(--blue); box-shadow:0 0 0 3px var(--blue-soft); }
+  .otp-hint{ font-size:11.5px; color:var(--muted); text-align:center; margin:0; }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 1280px){
+    .grid{ grid-template-columns:minmax(280px,330px) minmax(320px,1fr); }
+    .col-right{ grid-column:1 / -1; display:grid; grid-template-columns:1fr 1fr; align-items:start; }
+    .col-right .log-card{ grid-column:1 / -1; }
+  }
+  @media (max-width: 880px){
+    .layout{ grid-template-columns:1fr; }
+    .sidebar{
+      position:static; height:auto; flex-direction:column; gap:14px; padding:16px;
+    }
+    .nav{ flex-direction:row; flex-wrap:wrap; }
+    .nav-label{ width:100%; padding:2px 4px 0; }
+    .nav a{ padding:8px 11px; font-size:13.5px; }
+    .side-note{ margin-top:0; }
+    .main{ padding:20px 16px 34px; }
+    .grid{ grid-template-columns:1fr; }
+    
+    .col-right{ display:flex; flex-direction:column; }
+    .head-status{ margin-left:0; }
+    .log{ height:280px; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v3"/><path d="M12 6a5 5 0 0 1 5 5v1"/><circle cx="12" cy="17" r="3.2"/><path d="M7 12H4.5M19.5 12H17M6.2 7.5 4.4 5.7M17.8 7.5l1.8-1.8"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">DynaHook</div>
+        <div class="brand-sub">Dynamic analyzer</div>
+      </div>
+    </div>
+
+    <nav class="nav" aria-label="Console">
+      <div class="nav-label">Console</div>
+      <a href="#" class="active" aria-current="page">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>
+        Dynamic Analysis
+      </a>
+      <a href="#events">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12h4l2.5-6 4 12L16 12h5"/></svg>
+        Hook Events
+      </a>
+      <a href="#evidence">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>
+        Evidence L0–L3
+      </a>
+      <div class="nav-label">Real run</div>
+      <a href="https://github.com/sundas120/DynaHook/actions" target="_blank" rel="noopener">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l6 3.5-6 3.5z"/></svg>
+        GitHub Actions
+      </a>
+      <a href="https://github.com/sundas120/DynaHook" target="_blank" rel="noopener">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6l-5 6 5 6M16 6l5 6-5 6"/></svg>
+        Source Code
+      </a>
+    </nav>
+
+    <div class="side-note">
+      <strong>Where the real emulator runs</strong>
+      Android 11 (API 30, x86_64) boots on a GitHub Actions KVM runner — free for this public repo, no card.
+      <a href="https://github.com/sundas120/DynaHook/actions" target="_blank" rel="noopener">Open Actions →</a>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+    <div class="page-head">
+      <div>
+        <h1>Dynamic Analysis</h1>
+        <p>Load an APK, install it into the built-in phone, and let DynaHook explore it automatically — then take control yourself any time, especially when a secure app blocks auto-exploration. Manual exploration continues after auto-explore ends, until you end the session.</p>
+      </div>
+      <div class="head-status">
+        <span class="pill" id="sessionPill"><span class="dot"></span><span id="sessionState">Idle — no session</span></span>
+        <span class="pill mono" id="timerPill">00:00</span>
+      </div>
+    </div>
+
+    <div class="sim-banner" role="note">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+      <div>
+        <strong>Simulation preview.</strong> Real Android cannot run inside a browser, so this phone replays exactly what a session looks like.
+        The real emulator runs on <strong>GitHub Actions (KVM)</strong> — Android 11 boots there, the APK installs, the agent injects, and real evidence comes back.
+        <a href="https://github.com/sundas120/DynaHook/actions" target="_blank" rel="noopener">See the real pipeline runs</a>.
+      </div>
+    </div>
+
+    <div class="grid">
+
+      <!-- Left: controls -->
+      <div class="col">
+        <section class="card" aria-labelledby="apkTitle">
+          <h2 id="apkTitle">1 · Target APK</h2>
+          <p class="sub">Pick the APK to analyse. In this preview it stays in your browser — nothing is uploaded.</p>
+
+          <label class="drop" id="dropZone" tabindex="0">
+            <input type="file" id="fileInput" accept=".apk,application/vnd.android.package-archive">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-3"/></svg>
+            <div class="big">Drop an .apk here, or tap to choose</div>
+            <div class="small">Android package · installed into the phone below</div>
+          </label>
+
+          <div class="file-chip" id="fileChip">
+            <div class="file-ico">APK</div>
+            <div class="file-meta">
+              <div class="file-name" id="fileName">—</div>
+              <div class="file-detail" id="fileDetail">—</div>
+            </div>
+            <button class="file-clear" id="fileClear" type="button" aria-label="Remove selected APK">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>
+            </button>
+          </div>
+
+          <div class="target-picker">
+            <div class="tp-head">Real lab test targets <span>— or drop your own APK above</span></div>
+            <div class="target-list" id="targetList">
+              <button class="target-btn" type="button" data-file="AndroGoat.apk" data-label="AndroGoat" aria-pressed="false">
+                <span class="t-ico">AG</span>
+                <span><span class="t-name">AndroGoat</span><br><span class="t-meta">OWASP intentionally vulnerable training app</span></span>
+                <svg class="t-check" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4.5 12.5l5 5L19.5 7"/></svg>
+              </button>
+              <button class="target-btn" type="button" data-file="allsafe-v1.6.apk" data-label="allsafe v1.6" aria-pressed="false">
+                <span class="t-ico">1.6</span>
+                <span><span class="t-name">allsafe v1.6</span><br><span class="t-meta">Intentionally vulnerable training app · latest lab release</span></span>
+                <svg class="t-check" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4.5 12.5l5 5L19.5 7"/></svg>
+              </button>
+              <button class="target-btn" type="button" data-file="allsafe-v1.5.apk" data-label="allsafe v1.5" aria-pressed="false">
+                <span class="t-ico">1.5</span>
+                <span><span class="t-name">allsafe v1.5</span><br><span class="t-meta">Intentionally vulnerable training app</span></span>
+                <svg class="t-check" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4.5 12.5l5 5L19.5 7"/></svg>
+              </button>
+              <button class="target-btn" type="button" data-file="allsafe-v1.4.apk" data-label="allsafe v1.4" aria-pressed="false">
+                <span class="t-ico">1.4</span>
+                <span><span class="t-name">allsafe v1.4</span><br><span class="t-meta">Intentionally vulnerable training app</span></span>
+                <svg class="t-check" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4.5 12.5l5 5L19.5 7"/></svg>
+              </button>
+              <button class="target-btn" type="button" data-file="allsafe-v1.2.apk" data-label="allsafe v1.2" aria-pressed="false">
+                <span class="t-ico">1.2</span>
+                <span><span class="t-name">allsafe v1.2</span><br><span class="t-meta">Intentionally vulnerable training app</span></span>
+                <svg class="t-check" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4.5 12.5l5 5L19.5 7"/></svg>
+              </button>
+            </div>
+            <p class="tp-note">allsafe releases come from <a href="https://github.com/t0thkr1s/allsafe-android" target="_blank" rel="noopener">github.com/t0thkr1s/allsafe-android</a> — every release is a test target for the real pipeline. Picking one here loads it into this simulation preview.</p>
+            <label class="secure-toggle">
+              <input type="checkbox" id="secureToggle" checked>
+              <span><strong>Simulate a secure app.</strong> Auto-explore hits a root-detection / login wall and must hand control to you. Untick for a smooth run.</span>
+            </label>
+          </div>
+
+          <div class="actions">
+            <button class="btn" id="installBtn" type="button" disabled>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v11M7.5 11L12 15.5 16.5 11"/><path d="M4.5 19.5h15"/></svg>
+              Install
+            </button>
+            <button class="btn primary" id="runBtn" type="button" disabled>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>
+              Run Dynamic Analysis
+            </button>
+          </div>
+          <div class="actions-sub">
+            <button class="btn ghost" id="pauseBtn" type="button" disabled>Pause</button>
+            <button class="btn ghost" id="resetBtn" type="button">Reset session</button>
+          </div>
+
+          <div class="progress-wrap" id="progressWrap">
+            <div class="progress-top">
+              <span class="step-name" id="progressStep">Preparing…</span>
+              <span class="mono" id="progressPct">0%</span>
+            </div>
+            <div class="bar" role="progressbar" aria-label="Session progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar">
+              <div id="progressFill"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="modulesTitle">
+          <h2 id="modulesTitle">2 · Hook modules</h2>
+          <p class="sub">Modules armed for this session. Turn one off and the explorer skips it.</p>
+          <div class="chips" id="moduleChips">
+            <button class="chip" type="button" data-module="crypto" aria-pressed="true"><span class="cdot"></span>Crypto</button>
+            <button class="chip" type="button" data-module="storage" aria-pressed="true"><span class="cdot"></span>Storage</button>
+            <button class="chip" type="button" data-module="network" aria-pressed="true"><span class="cdot"></span>Network / TLS</button>
+            <button class="chip" type="button" data-module="webview" aria-pressed="true"><span class="cdot"></span>WebView</button>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="stepsTitle">
+          <h2 id="stepsTitle">Session steps</h2>
+          <p class="sub">What DynaHook does, in order, once you press Run.</p>
+          <ol class="steps" id="stepList">
+            <li data-step="boot"><span class="step-ico">1</span><div><div class="st-title">Emulator boot</div><div class="st-desc">Android 11 · API 30 · x86_64, KVM-accelerated</div></div></li>
+            <li data-step="install"><span class="step-ico">2</span><div><div class="st-title">APK install</div><div class="st-desc">Package pushed and installed with adb</div></div></li>
+            <li data-step="launch"><span class="step-ico">3</span><div><div class="st-title">App launch</div><div class="st-desc">Main activity started on the device</div></div></li>
+            <li data-step="inject"><span class="step-ico">4</span><div><div class="st-title">Agent inject</div><div class="st-desc">DynaHook agent attaches, hooks armed</div></div></li>
+            <li data-step="explore"><span class="step-ico">5</span><div><div class="st-title">Auto-explore</div><div class="st-desc">Activities opened, inputs filled, buttons tapped. Take control any time — if the app blocks automation, control is offered to you automatically.</div></div></li>
+            <li data-step="evidence"><span class="step-ico">6</span><div><div class="st-title">Evidence &amp; report</div><div class="st-desc">Events graded L0–L3 and collected</div></div></li>
+            <li data-step="manual"><span class="step-ico">7</span><div><div class="st-title">Manual exploration</div><div class="st-desc">When auto-explore ends the session stays open — you keep exploring until you press End Session.</div></div></li>
+          </ol>
+        </section>
+      </div>
+
+      <!-- Center: phone -->
+      <div class="phone-col">
+        <div class="phone-label">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+          Simulation preview — real emulator runs on GitHub Actions KVM
+        </div>
+
+        <div class="phone" id="phoneFrame" aria-label="Built-in Android 11 phone (simulation preview)">
+          <div class="screen" id="phoneScreen">
+            <div class="punch" aria-hidden="true"></div>
+            <div class="statusbar">
+              <span id="statusClock">9:41</span>
+              <span class="status-icons" aria-hidden="true">
+                <svg width="15" height="11" viewBox="0 0 16 12" fill="currentColor"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.3" y="4.7" width="3" height="7.3" rx="1"/><rect x="8.6" y="2.4" width="3" height="9.6" rx="1"/><rect x="12.9" y="0" width="3" height="12" rx="1" opacity=".35"/></svg>
+                <svg width="15" height="11" viewBox="0 0 24 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M2.5 6.5a15 15 0 0 1 19 0M5.8 10.4a10 10 0 0 1 12.4 0"/><circle cx="12" cy="14.6" r="1.4" fill="currentColor" stroke="none"/></svg>
+                <svg width="24" height="11" viewBox="0 0 27 12" fill="none"><rect x="0.7" y="0.7" width="21" height="10.6" rx="3" stroke="currentColor" opacity=".45"/><rect x="2.4" y="2.4" width="15" height="7.2" rx="1.6" fill="currentColor"/><path d="M24.5 4v4a2.2 2.2 0 0 0 0-4z" fill="currentColor" opacity=".45"/></svg>
+              </span>
+            </div>
+
+            <!-- Home -->
+            <div class="pscreen home active" id="scr-home">
+              <div class="home-clock" id="homeClock">9:41</div>
+              <div class="home-date" id="homeDate">Android 11</div>
+              <div class="home-widget">
+                <div class="w-ico">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>
+                </div>
+                <div>
+                  <div class="w-t">DynaHook device</div>
+                  <div class="w-s">Android 11 · API 30 · x86_64</div>
+                </div>
+              </div>
+
+              <div class="app-grid" id="appGrid">
+                <button class="app target" id="targetApp" type="button" aria-label="Open target app (manual exploration)">
+                  <div class="app-ico">
+                    <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 4h14v16H5z" opacity="0"/><path d="M8 3h8l3 3v15H5V6z"/><path d="M13.5 12.5l-2 2 4-4" stroke-width="2.1"/></svg>
+                  </div>
+                  <span class="app-name" id="targetAppName">Target app</span>
+                </button>
+                <div class="app"><div class="app-ico" style="background:linear-gradient(145deg,#3b82c4,#2456a6)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.3 3.9 5.2 3.9 8.5s-1.3 6.2-3.9 8.5c-2.6-2.3-3.9-5.2-3.9-8.5S9.4 5.8 12 3.5z"/></svg></div><span>Chrome</span></div>
+                <div class="app"><div class="app-ico" style="background:linear-gradient(145deg,#e8a13a,#c46a12)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3" y="6" width="18" height="13" rx="2.5"/><circle cx="12" cy="12.5" r="3.4"/><path d="M8.5 6l1.2-2h4.6L15.5 6"/></svg></div><span>Camera</span></div>
+                <div class="app"><div class="app-ico" style="background:linear-gradient(145deg,#7a6fd0,#5b4bc4)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="8.8" cy="10" r="1.7"/><path d="M4 17l4.8-4.2 3.4 3 3-2.6L20 17.5"/></svg></div><span>Gallery</span></div>
+                <div class="app"><div class="app-ico" style="background:linear-gradient(145deg,#4a5a70,#2c3a4f)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg></div><span>Settings</span></div>
+                <div class="app"><div class="app-ico" style="background:linear-gradient(145deg,#c44b6d,#9c2b4e)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="M4 7l8 6 8-6"/></svg></div><span>Mail</span></div>
+                <div class="app"><div class="app-ico" style="background:linear-gradient(145deg,#2f9e6e,#1c7a52)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 21s-6.5-5.3-6.5-10.2A6.5 6.5 0 0 1 12 4a6.5 6.5 0 0 1 6.5 6.8C18.5 15.7 12 21 12 21z"/><circle cx="12" cy="10.6" r="2.3"/></svg></div><span>Maps</span></div>
+                <div class="app"><div class="app-ico" style="background:linear-gradient(145deg,#54677f,#37475e)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 4.5h13a1.5 1.5 0 0 1 1.5 1.5v13.5H6.5A1.5 1.5 0 0 1 5 18z"/><path d="M5 18a1.5 1.5 0 0 1 1.5-1.5H19.5"/></svg></div><span>Files</span></div>
+              </div>
+
+              <div class="searchbar">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20.5 20.5L16.5 16.5"/></svg>
+                Search apps
+              </div>
+              <div class="dock" aria-hidden="true">
+                <div class="app-ico" style="background:linear-gradient(145deg,#2f9e6e,#1c7a52)"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 4h4l1.5 4.5L8 10a12 12 0 0 0 6 6l1.5-2.5L20 15v4a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 3 6.2 2 2 0 0 1 5 4z"/></svg></div>
+                <div class="app-ico" style="background:linear-gradient(145deg,#3b82c4,#2456a6)"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M21 12a8 8 0 0 1-8 8H4l2.3-2.9A8 8 0 1 1 21 12z"/></svg></div>
+                <div class="app-ico" style="background:linear-gradient(145deg,#e8a13a,#c46a12)"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></div>
+                <div class="app-ico" style="background:linear-gradient(145deg,#7a6fd0,#5b4bc4)"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M9 18V6l10-2v11"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/></svg></div>
+              </div>
+            </div>
+
+            <!-- Login -->
+            <div class="pscreen app-screen" id="scr-login">
+              <div class="appbar">
+                <div class="ab-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 3h8l3 3v15H5V6z"/><path d="M13.5 12.5l-2 2 4-4"/></svg></div>
+                <div><div class="ab-t app-title">Target app</div><div class="ab-s">MainActivity · login</div></div>
+              </div>
+              <div class="app-body">
+                <div class="auto-note drive-note">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>
+                  <span class="drive-note-text">DynaHook is driving this screen</span>
+                </div>
+                <div class="field">
+                  <label>Username</label>
+                  <input class="input" id="inUser" type="text" autocomplete="off" placeholder="username" aria-label="Username">
+                </div>
+                <div class="field">
+                  <label>Password</label>
+                  <input class="input" id="inPass" type="password" autocomplete="off" placeholder="password" aria-label="Password">
+                </div>
+                <button class="phone-btn" id="loginBtn" type="button">Log in</button>
+                <p class="detail-desc" style="text-align:center">Auto-explore fills test credentials. In manual mode, type your own and tap Log in.</p>
+              </div>
+            </div>
+
+            <!-- Dashboard -->
+            <div class="pscreen app-screen" id="scr-dash">
+              <div class="appbar">
+                <div class="ab-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 3h8l3 3v15H5V6z"/><path d="M13.5 12.5l-2 2 4-4"/></svg></div>
+                <div><div class="ab-t app-title">Target app</div><div class="ab-s">DashboardActivity</div></div>
+              </div>
+              <div class="app-body">
+                <div class="auto-note drive-note">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+                  <span class="drive-note-text">Exploring activities automatically</span>
+                </div>
+                <button class="menu-item" data-menu="crypto" type="button">
+                  <span class="mi-ico" style="background:var(--amber-soft);color:var(--amber)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><circle cx="12" cy="15.2" r="1.6"/></svg></span>
+                  <span><span class="mi-t">Crypto</span><br><span class="mi-s">Encryption &amp; hashing</span></span>
+                  <svg class="mi-check" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4.5 12.5l5 5L19.5 7"/></svg>
+                </button>
+                <button class="menu-item" data-menu="storage" type="button">
+                  <span class="mi-ico" style="background:var(--accent-soft);color:var(--accent-ink)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.6 3.4 2.8 7.5 2.8s7.5-1.2 7.5-2.8v-13"/><path d="M4.5 12c0 1.6 3.4 2.8 7.5 2.8s7.5-1.2 7.5-2.8"/></svg></span>
+                  <span><span class="mi-t">Storage</span><br><span class="mi-s">Preferences &amp; files</span></span>
+                  <svg class="mi-check" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4.5 12.5l5 5L19.5 7"/></svg>
+                </button>
+                <button class="menu-item" data-menu="network" type="button">
+                  <span class="mi-ico" style="background:var(--blue-soft);color:var(--blue)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.3 3.9 5.2 3.9 8.5s-1.3 6.2-3.9 8.5c-2.6-2.3-3.9-5.2-3.9-8.5S9.4 5.8 12 3.5z"/></svg></span>
+                  <span><span class="mi-t">Network</span><br><span class="mi-s">API calls &amp; TLS</span></span>
+                  <svg class="mi-check" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4.5 12.5l5 5L19.5 7"/></svg>
+                </button>
+                <button class="menu-item" data-menu="webview" type="button">
+                  <span class="mi-ico" style="background:var(--violet-soft);color:var(--violet)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 9h17"/><circle cx="6.6" cy="6.8" r=".9" fill="currentColor" stroke="none"/><circle cx="9.8" cy="6.8" r=".9" fill="currentColor" stroke="none"/></svg></span>
+                  <span><span class="mi-t">WebView</span><br><span class="mi-s">Embedded web content</span></span>
+                  <svg class="mi-check" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4.5 12.5l5 5L19.5 7"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Detail -->
+            <div class="pscreen app-screen" id="scr-detail">
+              <div class="appbar">
+                <div class="ab-ico" id="detailIco"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg></div>
+                <div><div class="ab-t" id="detailTitle">Crypto</div><div class="ab-s" id="detailSub">CryptoActivity</div></div>
+              </div>
+              <div class="app-body">
+                <p class="detail-desc" id="detailDesc"></p>
+                <div class="detail-code" id="detailCode"></div>
+                <button class="phone-btn" id="detailBtn" type="button">Run</button>
+                <div class="auto-note" id="detailNote" style="display:none">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4.5 12.5l5 5L19.5 7"/></svg>
+                  <span id="detailNoteText">Hook captured this call</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Security check: auto-explore blocked -->
+            <div class="pscreen blocked-screen" id="scr-blocked">
+              <div class="appbar">
+                <div class="ab-ico" style="background:linear-gradient(145deg,#c0392b,#8e241b)"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M12 8v4M12 15.5h.01"/></svg></div>
+                <div><div class="ab-t">Security check</div><div class="ab-s">RootDetectionActivity</div></div>
+              </div>
+              <div class="blocked-body">
+                <div class="blocked-ico">
+                  <svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><circle cx="12" cy="15.2" r="1.6"/></svg>
+                </div>
+                <p class="blocked-title">Verification required</p>
+                <p class="blocked-desc">This app detected a rooted / emulated environment and stopped automated exploration. A person has to complete this step.</p>
+                <div class="blocked-code">root check: FAILED (su binary probe)<br>emulator check: FLAGGED<br>auto-explore: BLOCKED</div>
+                <div class="field">
+                  <label for="otpInput">One-time code</label>
+                  <input class="otp-input" id="otpInput" type="text" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="––––">
+                </div>
+                <button class="phone-btn" id="otpBtn" type="button" style="background:var(--blue)">Verify &amp; continue</button>
+                <p class="otp-hint">Simulation lab code: <strong class="mono">1234</strong> — type it yourself in manual mode.</p>
+              </div>
+            </div>
+
+            <div class="install-dialog" id="installDialog" aria-hidden="true">
+              <div class="id-head">
+                <div class="id-ico"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 3h8l3 3v15H5V6z"/><path d="M13.5 12.5l-2 2 4-4"/></svg></div>
+                <div style="min-width:0">
+                  <div class="id-name" id="installName">Target app</div>
+                  <div class="id-sub">Installing package…</div>
+                </div>
+              </div>
+              <div class="bar"><div id="installFill"></div></div>
+              <div class="id-status"><span id="installPhase">Pushing APK</span><span class="mono" id="installPct">0%</span></div>
+            </div>
+
+            <div class="manual-badge" id="manualBadge"><span class="dot"></span>you · manual</div>
+            <div class="agent-badge" id="agentBadge"><span class="dot"></span>agent · sim</div>
+            <div class="toast" id="toast"></div>
+            <div class="tap" id="tapDot" aria-hidden="true"></div>
+            <div class="gesture" aria-hidden="true"></div>
+          </div>
+        </div>
+
+        <div class="device-controls" aria-label="Device controls">
+          <button class="btn" id="backBtn" type="button" disabled>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>
+            Back
+          </button>
+          <button class="btn" id="homeBtn" type="button" disabled>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="7.5"/></svg>
+            Home
+          </button>
+        </div>
+
+        <section class="card control-card" aria-labelledby="controlTitle">
+          <h2 id="controlTitle">Exploration control</h2>
+          <p class="sub">Auto-explore and manual exploration run side by side. Take control whenever you like — auto pauses, your taps and typing drive the phone, and every manual action is logged as <span class="mono">source=user</span>.</p>
+          <div class="mode-row">
+            <span class="mode-pill" id="modePill"><span class="dot"></span><span id="modeText">No session</span></span>
+            <span class="manual-count" id="manualCount">manual actions: 0</span>
+          </div>
+          <div class="blocked-banner" id="blockedBanner" role="alert">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3l9.5 16.5H2.5z"/><path d="M12 10v4.5M12 17.5h.01"/></svg>
+            <div><strong>Auto exploration blocked — manual control required</strong>
+            The app stopped automation at a security check. Take control, complete the verification on the phone, then resume auto-explore or keep exploring yourself.</div>
+          </div>
+          <div class="control-actions">
+            <button class="btn take" id="takeBtn" type="button" disabled>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 11.5V6a1.8 1.8 0 0 1 3.6 0v4.5V4.8a1.8 1.8 0 0 1 3.6 0v5.7V6a1.8 1.8 0 0 1 3.6 0v7a7.5 7.5 0 0 1-7.5 7.5c-2.9 0-4.6-1.2-6.4-4L3.6 12c-.5-.9-.2-2 .7-2.4.8-.4 1.7 0 2.2.8L7.8 12V7a1.8 1.8 0 0 1 1.2-1.7"/></svg>
+              Take Control
+            </button>
+            <button class="btn" id="resumeBtn" type="button" disabled>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>
+              Resume Auto
+            </button>
+            <button class="btn end" id="endBtn" type="button" disabled>End Session</button>
+          </div>
+          <p class="control-hint" id="controlHint">Install an APK, then press Run Dynamic Analysis. During auto-explore, Take Control pauses automation and hands you the phone.</p>
+        </section>
+
+        <p class="phone-caption">The phone replays a full session so you can see the flow. On a real run this screen is the Android 11 emulator on GitHub Actions, streamed back as screenshots and logs.</p>
+      </div>
+
+      <!-- Right: results -->
+      <div class="col col-right">
+        <section class="card" aria-labelledby="covTitle">
+          <h2 id="covTitle">Session coverage</h2>
+          <p class="sub">Counts from the simulated session on the left.</p>
+          <div class="stats">
+            <div class="stat"><div class="v" id="statActivities">0</div><div class="k">Activities visited</div></div>
+            <div class="stat"><div class="v" id="statHooks">0</div><div class="k">Hooks fired</div></div>
+            <div class="stat"><div class="v" id="statInputs">0</div><div class="k">Inputs filled</div></div>
+          </div>
+          <div class="cov-row"><span>Exploration coverage</span><strong class="mono" id="covPct">0%</strong></div>
+          <div class="bar"><div id="covFill"></div></div>
+        </section>
+
+        <section class="card" id="evidence" aria-labelledby="evTitle">
+          <h2 id="evTitle">Evidence levels</h2>
+          <p class="sub">Every captured event is graded. Higher levels mean stronger proof.</p>
+          <div class="evidence">
+            <div class="ev" data-ev="0"><div class="lv">L0</div><div class="lb">Static-only finding</div></div>
+            <div class="ev" data-ev="1"><div class="lv">L1</div><div class="lb">Code reached at runtime</div></div>
+            <div class="ev" data-ev="2"><div class="lv">L2</div><div class="lb">Sensitive data observed</div></div>
+            <div class="ev" data-ev="3"><div class="lv">L3</div><div class="lb">Leak / exploit condition confirmed</div></div>
+          </div>
+        </section>
+
+        <section class="card log-card" id="events" aria-labelledby="logTitle">
+          <div class="log-head">
+            <h2 id="logTitle">Live hook events</h2>
+            <span class="sim-tag">Simulation</span>
+          </div>
+          <p class="sub">What the agent stream looks like while the app is being explored. These are simulated events for preview — real events come from the emulator run.</p>
+          <div class="log" id="eventLog" aria-live="polite">
+            <div class="log-empty" id="logEmpty">// waiting for a session…<br>// pick a lab target or APK, then press Run Dynamic Analysis<br>// auto-explore + manual exploration; manual actions log as source=user</div>
+          </div>
+        </section>
+
+        <section class="card summary" id="summaryCard" aria-labelledby="sumTitle">
+          <h2 id="sumTitle">Simulated session summary</h2>
+          <div class="sum-grid">
+            <div class="sum-item"><strong id="sumApp">—</strong>Target app</div>
+            <div class="sum-item"><strong id="sumEvents">0 events</strong>Captured by hooks</div>
+            <div class="sum-item"><strong id="sumCoverage">0%</strong>Exploration coverage</div>
+            <div class="sum-item"><strong id="sumEvidence">L0</strong>Highest evidence level</div>
+          </div>
+          <p>This summary is from the preview simulation. For real dynamic results, run the workflow on GitHub Actions — the emulator, agent and evidence engine produce the actual report there.</p>
+          <a class="btn actions-link" href="https://github.com/sundas120/DynaHook/actions" target="_blank" rel="noopener">
+            Run it for real on GitHub Actions
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 17L17 7M9 7h8v8"/></svg>
+          </a>
+        </section>
+
+        <section class="card" aria-labelledby="pipeTitle">
+          <h2 id="pipeTitle">The real pipeline</h2>
+          <p class="sub">How an actual dynamic run happens, end to end.</p>
+          <ol class="pipeline">
+            <li><span class="pl-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v8M6.3 6.5a8 8 0 1 0 11.4 0"/></svg></span>
+              <div><div class="pl-t">Emulator boot</div><div class="pl-d">GitHub Actions starts Android 11 (API 30, x86_64) with KVM hardware acceleration.</div></div></li>
+            <li><span class="pl-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 4v11M7.5 11L12 15.5 16.5 11M4.5 19.5h15"/></svg></span>
+              <div><div class="pl-t">APK install</div><div class="pl-d">The target APK is downloaded and installed with <code>adb install</code>.</div></div></li>
+            <li><span class="pl-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M8 6l-5 6 5 6M16 6l5 6-5 6"/></svg></span>
+              <div><div class="pl-t">Agent inject</div><div class="pl-d">The DynaHook native agent attaches to the app process and arms the hook modules.</div></div></li>
+            <li><span class="pl-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span>
+              <div><div class="pl-t">Auto + manual explore</div><div class="pl-d">The trigger engine opens activities, fills inputs and taps through the app. The user can take control at any point; when a secure app blocks automation (root detection, login wall), control is handed to the user, and manual exploration continues after auto-explore ends until the session is ended explicitly.</div></div></li>
+            <li><span class="pl-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
+              <div><div class="pl-t">Evidence</div><div class="pl-d">Hook events are graded L0–L3; screenshots, logcat and the report are saved as run artifacts.</div></div></li>
+          </ol>
+          <a class="btn actions-link" href="https://github.com/sundas120/DynaHook/actions" target="_blank" rel="noopener">
+            Open GitHub Actions runs
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 17L17 7M9 7h8v8"/></svg>
+          </a>
+        </section>
+      </div>
+    </div>
+
+    <footer>
+      DynaHook is the dynamic half of the Automated Android Application Security Analyzer FYP — static analysis lives in AMASA.
+      Source: <a href="https://github.com/sundas120/DynaHook" target="_blank" rel="noopener">github.com/sundas120/DynaHook</a>
+    </footer>
+  </main>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+
+  var state = {
+    file: null,            // {name, size, sample}
+    installed: false,
+    running: false,
+    paused: false,
+    token: 0,              // cancellation token
+    startedAt: 0,
+    timerId: null,
+    counts: { activities:0, hooks:0, inputs:0, events:0 },
+    evidence: -1,
+    coverage: 0,
+    sessionActive: false,  // from Run (or manual start) until End Session
+    manual: false,         // user is driving the phone; auto is held
+    autoDone: false,       // auto-explore finished; manual continues
+    blocked: false,        // secure-app security check is on screen
+    blockResolved: false,
+    loggedIn: false,
+    agentAttached: false,
+    manualActions: 0,
+    currentScreen: "scr-home",
+    currentDetail: null,
+    visitedModules: {},
+    countedInputs: {}
+  };
+
+  var MODULES = {
+    crypto: {
+      title:"Crypto", sub:"CryptoActivity", btn:"Encrypt sample data",
+      desc:"The explorer opens the crypto screen and triggers an encryption operation so the Cipher hooks can capture the algorithm, mode and key material handling.",
+      code:"Cipher.getInstance(\n  \"AES/ECB/PKCS5Padding\")\ncipher.init(ENCRYPT_MODE, key)\ncipher.doFinal(plaintext)",
+      events:[
+        ["crypto","Cipher.getInstance(\"AES/ECB/PKCS5Padding\")","ECB mode — no IV"],
+        ["crypto","SecretKeySpec(keyBytes, \"AES\")","hardcoded key material"],
+        ["crypto","MessageDigest.getInstance(\"MD5\")","weak hash for password"]
+      ],
+      note:"Cipher hook captured algorithm + mode"
+    },
+    storage: {
+      title:"Storage", sub:"StorageActivity", btn:"Save preferences",
+      desc:"The explorer saves data through the app's own screens so storage hooks can see what lands in SharedPreferences and on disk, and whether it is encrypted.",
+      code:"prefs.edit()\n  .putString(\"session_token\", t)\n  .putString(\"password\", p)\n  .apply()",
+      events:[
+        ["storage","SharedPreferences.putString(\"session_token\", …)","stored in plaintext"],
+        ["storage","SharedPreferences.putString(\"password\", …)","sensitive value, MODE_PRIVATE"],
+        ["storage","FileOutputStream(\"/sdcard/export.txt\")","world-readable location"]
+      ],
+      note:"Storage hook captured keys + values"
+    },
+    network: {
+      title:"Network", sub:"NetworkActivity", btn:"Call API endpoint",
+      desc:"The explorer triggers the app's API call. TLS hooks watch the handshake and the plaintext before encryption, so endpoints and trust behaviour are visible.",
+      code:"GET https://api.example.com/\n     v1/profile\nSSL_write(plaintext request)\nTrustManager.checkServerTrusted()",
+      events:[
+        ["network","SSL_write → POST /v1/login","credentials in request body"],
+        ["network","X509TrustManager.checkServerTrusted()","accepts all certificates"],
+        ["network","HttpURLConnection → http://…","cleartext traffic"]
+      ],
+      note:"TLS hook captured plaintext request"
+    },
+    webview: {
+      title:"WebView", sub:"WebViewActivity", btn:"Load web content",
+      desc:"The explorer loads the embedded web screen. WebView hooks record JavaScript bridge exposure and file-access settings as the page loads.",
+      code:"webView.settings\n  .javaScriptEnabled = true\nwebView.addJavascriptInterface(\n  bridge, \"Android\")\nwebView.loadUrl(userInput)",
+      events:[
+        ["webview","addJavascriptInterface(bridge, \"Android\")","JS bridge exposed"],
+        ["webview","setJavaScriptEnabled(true)","with remote content"],
+        ["webview","loadUrl(userControlledUrl)","no allowlist check"]
+      ],
+      note:"WebView hook captured bridge + URL"
+    }
+  };
+
+  /* ---------- clock ---------- */
+  function tickClock(){
+    var d = new Date();
+    var h = d.getHours(), m = d.getMinutes();
+    var hh = h % 12; if (hh === 0) hh = 12;
+    var t = hh + ":" + (m < 10 ? "0" : "") + m;
+    $("statusClock").textContent = t;
+    $("homeClock").textContent = t;
+    var days = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+    var months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    $("homeDate").textContent = days[d.getDay()] + ", " + months[d.getMonth()] + " " + d.getDate() + " · Android 11";
+  }
+  tickClock(); setInterval(tickClock, 20000);
+
+  /* ---------- helpers ---------- */
+  function sleep(ms, token){
+    return new Promise(function(resolve){
+      /* Tick-counted, not wall-clock: holds while paused or while the
+         user has manual control, and cannot stall on a frozen clock. */
+      var elapsed = 0;
+      (function check(first){
+        if (token !== state.token) return resolve(false);
+        if (!first && !state.paused && !state.manual) elapsed += 60;
+        if (elapsed >= ms) return resolve(true);
+        setTimeout(function(){ check(false); }, 60);
+      })(true);
+    });
+  }
+  function fmtSize(bytes){
+    if (!bytes && bytes !== 0) return "";
+    if (bytes < 1024) return bytes + " B";
+    if (bytes < 1024*1024) return (bytes/1024).toFixed(1) + " KB";
+    return (bytes/(1024*1024)).toFixed(2) + " MB";
+  }
+  function appNameFrom(file){
+    if (file.label) return file.label;
+    var n = file.name.replace(/\.apk$/i, "").replace(/[-_]+/g, " ").trim();
+    return n ? n.replace(/\b\w/g, function(c){ return c.toUpperCase(); }) : "Target app";
+  }
+  function setStatus(text, mode){
+    $("sessionState").textContent = text;
+    var pill = $("sessionPill");
+    pill.className = "pill" + (mode ? " " + mode : "");
+  }
+  function setProgress(pct, label){
+    pct = Math.max(0, Math.min(100, Math.round(pct)));
+    $("progressWrap").classList.add("show");
+    $("progressFill").style.width = pct + "%";
+    $("progressPct").textContent = pct + "%";
+    $("progressBar").setAttribute("aria-valuenow", pct);
+    if (label) $("progressStep").textContent = label;
+  }
+  function setStep(name, cls){
+    var li = document.querySelector('#stepList li[data-step="' + name + '"]');
+    if (!li) return;
+    li.classList.remove("active","done");
+    if (cls) li.classList.add(cls);
+    var ico = li.querySelector(".step-ico");
+    if (cls === "done") ico.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M4.5 12.5l5 5L19.5 7"/></svg>';
+    else ico.textContent = String(Array.prototype.indexOf.call(li.parentNode.children, li) + 1);
+  }
+  function showScreen(id){
+    state.currentScreen = id;
+    ["scr-home","scr-login","scr-dash","scr-detail","scr-blocked"].forEach(function(s){
+      $(s).classList.toggle("active", s === id);
+    });
+    $("phoneScreen").classList.toggle("dark-ui", id !== "scr-home");
+  }
+  function toast(msg){
+    var t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    setTimeout(function(){ t.classList.remove("show"); }, 2100);
+  }
+  function tapAt(el){
+    if (!el) return;
+    var screen = $("phoneScreen").getBoundingClientRect();
+    var r = el.getBoundingClientRect();
+    var dot = $("tapDot");
+    dot.style.left = (r.left - screen.left + r.width/2) + "px";
+    dot.style.top = (r.top - screen.top + r.height/2) + "px";
+    dot.classList.remove("go");
+    void dot.offsetWidth;
+    dot.classList.add("go");
+  }
+  function elapsedStr(){
+    var s = Math.floor((state.elapsedTicks || 0) / 2);
+    var mm = Math.floor(s/60), ss = s % 60;
+    return (mm < 10 ? "0" : "") + mm + ":" + (ss < 10 ? "0" : "") + ss;
+  }
+  function addEvent(tag, msg, dim, source){
+    var log = $("eventLog");
+    var empty = $("logEmpty");
+    if (empty) empty.remove();
+    var row = document.createElement("div");
+    row.className = "evt";
+    var time = state.startedAt ? elapsedStr() : "00:00";
+    row.innerHTML = '<span class="time">' + time + '</span>' +
+      '<span class="tag ' + tag + '">' + tag.toUpperCase() + '</span>' +
+      '<span class="msg"></span>';
+    var msgEl = row.querySelector(".msg");
+    msgEl.textContent = msg;
+    var suffix = dim || "";
+    if (source) suffix = (suffix ? suffix + " · " : "") + "source=" + source;
+    if (suffix){
+      var d = document.createElement("span");
+      d.className = "dim";
+      d.textContent = "  — " + suffix;
+      msgEl.appendChild(d);
+    }
+    log.appendChild(row);
+    log.scrollTop = log.scrollHeight;
+    state.counts.events++;
+  }
+  function bump(key, by){
+    state.counts[key] += (by || 1);
+    $("statActivities").textContent = state.counts.activities;
+    $("statHooks").textContent = state.counts.hooks;
+    $("statInputs").textContent = state.counts.inputs;
+  }
+  function setCoverage(pct){
+    state.coverage = Math.max(state.coverage, Math.min(100, Math.round(pct)));
+    $("covPct").textContent = state.coverage + "%";
+    $("covFill").style.width = state.coverage + "%";
+  }
+  function setEvidence(level){
+    if (level <= state.evidence) return;
+    state.evidence = level;
+    document.querySelectorAll(".ev").forEach(function(el){
+      el.classList.toggle("on", parseInt(el.getAttribute("data-ev"), 10) <= level);
+    });
+  }
+  function moduleOn(name){
+    var chip = document.querySelector('.chip[data-module="' + name + '"]');
+    return chip && chip.getAttribute("aria-pressed") === "true";
+  }
+  function startTimer(){
+    state.startedAt = Date.now();
+    state.elapsedTicks = 0;
+    clearInterval(state.timerId);
+    state.timerId = setInterval(function(){
+      if (!state.paused) state.elapsedTicks = (state.elapsedTicks || 0) + 1;
+      $("timerPill").textContent = elapsedStr();
+    }, 500);
+  }
+  function stopTimer(){ clearInterval(state.timerId); }
+
+  /* ---------- exploration control (auto + manual) ---------- */
+  function logUser(msg, dim){
+    state.manualActions++;
+    $("manualCount").textContent = "manual actions: " + state.manualActions;
+    addEvent("user", msg, dim, "user");
+  }
+  function updateControlUI(){
+    var pill = $("modePill"), text = $("modeText"), hint = $("controlHint");
+    var cls = "mode-pill", label = "No session";
+    if (state.blocked && !state.manual){ cls += " blocked"; label = "Blocked — needs you"; }
+    else if (state.manual && state.blocked){ cls += " blocked"; label = "Manual — resolve security check"; }
+    else if (state.manual && state.autoDone){ cls += " manual"; label = "Manual exploration (auto finished)"; }
+    else if (state.manual){ cls += " manual"; label = "Manual control — auto paused"; }
+    else if (state.running){ cls += " auto"; label = "Auto-exploring"; }
+    else if (state.sessionActive){ cls += " manual"; label = "Manual exploration"; }
+    else if (state.installed){ label = "Installed — ready"; }
+    pill.className = cls;
+    text.textContent = label;
+
+    var canTake = !state.manual && ((state.running) || (state.installed && !state.sessionActive));
+    $("takeBtn").disabled = !canTake;
+    $("takeBtn").classList.toggle("attention", !!(state.blocked && !state.manual));
+    $("takeBtn").lastChild.textContent = state.blocked && !state.manual ? " Take Control — required" : " Take Control";
+    $("resumeBtn").disabled = !(state.manual && state.running && !state.autoDone && !state.blocked);
+    $("endBtn").disabled = !state.sessionActive;
+    $("backBtn").disabled = !state.manual;
+    $("homeBtn").disabled = !state.manual;
+    $("pauseBtn").disabled = !(state.running && !state.manual);
+    $("installBtn").disabled = !state.file || state.running || state.sessionActive;
+    $("runBtn").disabled = !state.file || state.running || state.sessionActive;
+    $("blockedBanner").classList.toggle("show", !!state.blocked);
+    $("manualBadge").classList.toggle("show", !!state.manual);
+    $("phoneFrame").classList.toggle("manual", !!state.manual);
+    document.querySelectorAll(".drive-note-text").forEach(function(el){
+      el.textContent = state.manual
+        ? "You are driving this screen — taps and typing are logged as source=user"
+        : (el.closest("#scr-dash") ? "Exploring activities automatically" : "DynaHook is driving this screen");
+    });
+
+    if (state.blocked && !state.manual)
+      hint.textContent = "Auto-explore is stopped at the app's security check. Press Take Control, enter the code on the phone, then Resume Auto — or keep exploring manually.";
+    else if (state.blocked && state.manual)
+      hint.textContent = "You have control. Enter the one-time code on the phone and tap Verify & continue. Resume Auto unlocks once the check is passed.";
+    else if (state.manual && state.autoDone)
+      hint.textContent = "Auto-explore has finished but the session is still open. Keep tapping through the app — hooks stay armed. Press End Session when you are done.";
+    else if (state.manual && state.running)
+      hint.textContent = "Auto-explore is paused and you are driving. Tap activities, type into inputs, use Back / Home. Resume Auto hands control back to DynaHook.";
+    else if (state.manual)
+      hint.textContent = "Manual exploration. Tap the app icon to open it. Hooks are not armed yet — run Dynamic Analysis to attach the agent.";
+    else if (state.running)
+      hint.textContent = "DynaHook is exploring automatically. Press Take Control at any moment to pause automation and drive the phone yourself.";
+    else if (state.installed && !state.sessionActive)
+      hint.textContent = "Installed. Run Dynamic Analysis for auto-explore with hooks, or Take Control to explore manually first.";
+    else
+      hint.textContent = "Install an APK, then press Run Dynamic Analysis. During auto-explore, Take Control pauses automation and hands you the phone.";
+  }
+  function takeControl(){
+    if (state.manual) return;
+    if (!state.running && !(state.installed && !state.sessionActive)) return;
+    if (!state.sessionActive){
+      state.sessionActive = true;
+      startTimer();
+      setStatus("Manual exploration — " + appNameFrom(state.file), "running");
+      toast("Manual control — tap the app icon to open it");
+    } else {
+      setStatus(state.blocked ? "Blocked — manual control required" : "Manual control — auto paused", "running");
+      toast("You have control — auto-explore paused");
+    }
+    state.manual = true;
+    logUser("manual control taken", state.blocked ? "security check on screen" : "auto-explore held");
+    updateControlUI();
+  }
+  function resumeAuto(){
+    if (!state.manual || !state.running || state.autoDone) return;
+    if (state.blocked){ toast("Pass the security check first"); return; }
+    state.manual = false;
+    addEvent("sys", "control handed back — auto-explore resumed", "simulated", "auto");
+    setStatus("Auto-exploring…", "running");
+    toast("Auto-explore resumed");
+    updateControlUI();
+  }
+  function showSummary(title){
+    $("sumTitle").textContent = title;
+    $("sumApp").textContent = state.file ? appNameFrom(state.file) : "—";
+    $("sumEvents").textContent = state.counts.events + " events";
+    $("sumCoverage").textContent = state.coverage + "%";
+    $("sumEvidence").textContent = "L" + Math.max(0, state.evidence);
+    $("summaryCard").classList.add("show");
+  }
+  function endSession(){
+    if (!state.sessionActive) return;
+    var wasAutoDone = state.autoDone;
+    state.token++;               // cancel any held auto sequence
+    logUser("session ended by user", wasAutoDone ? "after auto + manual exploration" : "ended manually");
+    state.sessionActive = false;
+    state.running = false;
+    state.manual = false;
+    state.autoDone = false;
+    state.blocked = false;
+    state.agentAttached = false;
+    state.paused = false;
+    stopTimer();
+    $("agentBadge").classList.remove("show");
+    showScreen("scr-home");
+    setStatus("Session ended — simulated", "done");
+    setProgress(100, "Session ended");
+    showSummary("Simulated session complete");
+    $("summaryCard").scrollIntoView({ behavior:"smooth", block:"nearest" });
+    setRunningUI(false);
+    updateControlUI();
+  }
+  function guardManual(){
+    if (state.manual) return true;
+    if (state.sessionActive || state.running){
+      toast("Auto-explore is driving — tap Take Control to explore yourself");
+      $("takeBtn").classList.add("attention");
+      setTimeout(function(){ if (!state.blocked) $("takeBtn").classList.remove("attention"); }, 1600);
+    } else if (state.installed){
+      toast("Tap Take Control to explore manually");
+    } else {
+      toast("Install an APK first");
+    }
+    return false;
+  }
+  function populateDetail(name){
+    var m = MODULES[name];
+    state.currentDetail = name;
+    $("detailTitle").textContent = m.title;
+    $("detailSub").textContent = m.sub;
+    $("detailDesc").textContent = m.desc;
+    $("detailCode").textContent = m.code;
+    $("detailBtn").textContent = m.btn;
+    $("detailNote").style.display = state.visitedModules[name] ? "flex" : "none";
+    if (state.visitedModules[name]) $("detailNoteText").textContent = m.note;
+  }
+  function fireModuleHooks(name, source){
+    var m = MODULES[name];
+    if (!moduleOn(name)){
+      if (source === "user") addEvent("user", "no hooks fired", m.title + " module is off", "user");
+      else addEvent("sys", m.title + " module is off — skipping", "simulated");
+      return false;
+    }
+    if (!state.agentAttached){
+      if (source === "user") addEvent("user", "no hooks fired", "agent not attached — run analysis to arm hooks", "user");
+      toast("Agent not attached — hooks are not armed yet");
+      return false;
+    }
+    m.events.forEach(function(ev, i){
+      addEvent(ev[0], ev[1], ev[2], source);
+      bump("hooks");
+      if (i === 0) setEvidence(1);
+      if (i === 1) setEvidence(2);
+    });
+    state.visitedModules[name] = true;
+    var item = document.querySelector('.menu-item[data-menu="' + name + '"]');
+    if (item) item.classList.add("visited");
+    $("detailNoteText").textContent = m.note;
+    $("detailNote").style.display = "flex";
+    setCoverage(Math.min(100, state.coverage + 12));
+    toast(m.title + " hooks captured");
+    return true;
+  }
+
+  /* ---------- file selection ---------- */
+  function selectFile(file){
+    if (state.sessionActive){ toast("End the current session before switching target"); return; }
+    state.file = file;
+    state.installed = false;
+    state.loggedIn = false; state.blocked = false; state.blockResolved = false;
+    state.autoDone = false; state.manual = false; state.agentAttached = false;
+    state.visitedModules = {}; state.countedInputs = {};
+    document.querySelectorAll(".target-btn").forEach(function(b){
+      var sel = b.getAttribute("data-file") === file.name;
+      b.classList.toggle("selected", sel);
+      b.setAttribute("aria-pressed", sel ? "true" : "false");
+    });
+    $("targetApp").classList.remove("installed");
+    var name = appNameFrom(file);
+    $("fileName").textContent = file.name;
+    $("fileDetail").textContent = (file.sample ? "Lab test target · " : "Custom APK · ") + (file.size ? fmtSize(file.size) + " · " : "") + "ready to install";
+    $("fileChip").classList.add("show");
+    $("targetAppName").textContent = name;
+    $("installName").textContent = name;
+    document.querySelectorAll(".app-title").forEach(function(el){ el.textContent = name; });
+    $("installBtn").disabled = false;
+    $("runBtn").disabled = false;
+    setStatus("APK loaded — " + name, "");
+    state.evidence = -1;
+    document.querySelectorAll(".ev").forEach(function(el){ el.classList.remove("on"); });
+    setEvidence(0); /* L0: static-only until runtime proof exists */
+    addEvent("sys", "APK selected: " + file.name + (file.size ? " (" + fmtSize(file.size) + ")" : ""), "simulation");
+    updateControlUI();
+  }
+  function clearFile(){
+    state.file = null;
+    state.installed = false;
+    $("fileInput").value = "";
+    $("fileChip").classList.remove("show");
+    $("targetApp").classList.remove("installed");
+    $("targetAppName").textContent = "Target app";
+    $("installBtn").disabled = true;
+    $("runBtn").disabled = true;
+    document.querySelectorAll(".target-btn").forEach(function(b){
+      b.classList.remove("selected"); b.setAttribute("aria-pressed", "false");
+    });
+    setStatus("Idle — no session", "");
+    updateControlUI();
+  }
+  $("fileInput").addEventListener("change", function(e){
+    var f = e.target.files && e.target.files[0];
+    if (f) selectFile({ name:f.name, size:f.size, sample:false });
+  });
+  $("fileClear").addEventListener("click", clearFile);
+  document.querySelectorAll(".target-btn").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      selectFile({ name: btn.getAttribute("data-file"), label: btn.getAttribute("data-label"), size: null, sample: true });
+    });
+  });
+  var drop = $("dropZone");
+  ["dragenter","dragover"].forEach(function(ev){
+    drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.add("over"); });
+  });
+  ["dragleave","drop"].forEach(function(ev){
+    drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.remove("over"); });
+  });
+  drop.addEventListener("drop", function(e){
+    var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) selectFile({ name:f.name, size:f.size, sample:false });
+  });
+  drop.addEventListener("keydown", function(e){
+    if (e.key === "Enter" || e.key === " "){ e.preventDefault(); $("fileInput").click(); }
+  });
+
+  /* ---------- module chips ---------- */
+  document.querySelectorAll(".chip").forEach(function(chip){
+    chip.addEventListener("click", function(){
+      if (state.running && !state.manual) return;
+      chip.setAttribute("aria-pressed", chip.getAttribute("aria-pressed") === "true" ? "false" : "true");
+    });
+  });
+
+  /* ---------- sequence pieces ---------- */
+  function setRunningUI(running){
+    state.running = running;
+    $("installBtn").disabled = running || !state.file || state.sessionActive;
+    $("runBtn").disabled = running || !state.file || state.sessionActive;
+    if (!running){ state.paused = false; $("pauseBtn").textContent = "Pause"; }
+    updateControlUI();
+  }
+
+  function typeInto(inputId, text, token){
+    var box = $(inputId);
+    box.classList.add("typing");
+    box.value = "";
+    var i = 0;
+    return new Promise(function(resolve){
+      (function step(){
+        if (token !== state.token){ box.classList.remove("typing"); return resolve(false); }
+        if (state.paused || state.manual){ setTimeout(step, 120); return; }
+        if (i <= text.length){
+          box.value = text.slice(0, i);
+          i++;
+          setTimeout(step, 48);
+        } else {
+          box.classList.remove("typing");
+          resolve(true);
+        }
+      })();
+    });
+  }
+  function waitForUnblock(token){
+    return new Promise(function(resolve){
+      (function check(){
+        if (token !== state.token) return resolve(false);
+        if (!state.blocked) return resolve(true);
+        setTimeout(check, 150);
+      })();
+    });
+  }
+
+  function doInstall(token, progressFrom, progressTo){
+    return (async function(){
+      setStep("boot", "active");
+      setStatus("Booting Android 11…", "running");
+      setProgress(progressFrom + 2, "Booting Android 11 (API 30)…");
+      addEvent("sys", "emulator boot — Android 11 · API 30 · x86_64", "simulated");
+      if (!await sleep(1000, token)) return false;
+      setStep("boot", "done");
+      setEvidence(0);
+
+      setStep("install", "active");
+      setStatus("Installing APK…", "running");
+      var dlg = $("installDialog");
+      dlg.classList.add("show");
+      addEvent("sys", "adb install " + state.file.name, "simulated");
+      var phases = ["Pushing APK", "Verifying package", "Installing", "Optimising dex"];
+      for (var i = 0; i <= 10; i++){
+        if (token !== state.token){ dlg.classList.remove("show"); return false; }
+        var pct = i * 10;
+        $("installFill").style.width = pct + "%";
+        $("installPct").textContent = pct + "%";
+        $("installPhase").textContent = phases[Math.min(phases.length - 1, Math.floor(i / 3))];
+        setProgress(progressFrom + (progressTo - progressFrom) * (i / 10), "Installing " + appNameFrom(state.file) + "…");
+        if (!await sleep(165, token)){ dlg.classList.remove("show"); return false; }
+      }
+      dlg.classList.remove("show");
+      state.installed = true;
+      $("targetApp").classList.add("installed");
+      setStep("install", "done");
+      addEvent("sys", "package installed — icon added to home screen", "simulated");
+      toast(appNameFrom(state.file) + " installed");
+      return true;
+    })();
+  }
+
+  function exploreModule(name, token){
+    return (async function(){
+      var m = MODULES[name];
+      if (state.visitedModules[name]){
+        addEvent("sys", m.title + " already explored manually — auto-explore moving on", "simulated", "user");
+        return true;
+      }
+      if (!moduleOn(name)){
+        addEvent("sys", m.title + " module is off — skipping", "simulated");
+        return true;
+      }
+      var item = document.querySelector('.menu-item[data-menu="' + name + '"]');
+      tapAt(item);
+      item.classList.add("pressed");
+      addEvent("ui", "tap → " + m.sub, "auto-explore");
+      if (!await sleep(650, token)) return false;
+      item.classList.remove("pressed");
+
+      populateDetail(name);
+      $("detailNote").style.display = "none";
+      showScreen("scr-detail");
+      bump("activities");
+      if (!await sleep(800, token)) return false;
+
+      tapAt($("detailBtn"));
+      $("detailBtn").classList.add("pressed");
+      addEvent("ui", "tap → \"" + m.btn + "\"", "trigger engine");
+      if (!await sleep(550, token)) return false;
+      $("detailBtn").classList.remove("pressed");
+
+      for (var i = 0; i < m.events.length; i++){
+        var ev = m.events[i];
+        addEvent(ev[0], ev[1], ev[2], "auto");
+        bump("hooks");
+        if (i === 0) setEvidence(1);
+        if (i === 1) setEvidence(2);
+        if (!await sleep(520, token)) return false;
+      }
+      state.visitedModules[name] = true;
+      $("detailNoteText").textContent = m.note;
+      $("detailNote").style.display = "flex";
+      item.classList.add("visited");
+      toast(m.title + " hooks captured");
+      if (!await sleep(700, token)) return false;
+      showScreen("scr-dash");
+      if (!await sleep(650, token)) return false;
+      return true;
+    })();
+  }
+
+  function runFull(){
+    var token = ++state.token;
+    state.sessionActive = true;
+    state.manual = false;
+    state.autoDone = false;
+    setRunningUI(true);
+    startTimer();
+    $("summaryCard").classList.remove("show");
+    (async function(){
+      if (!state.installed){
+        if (!await doInstall(token, 0, 22)) return finish(token, false);
+      } else {
+        setStep("boot", "done"); setStep("install", "done");
+        setProgress(22, "Already installed — launching…");
+      }
+
+      /* launch */
+      setStep("launch", "active");
+      setStatus("Launching app…", "running");
+      setProgress(28, "Launching " + appNameFrom(state.file) + "…");
+      showScreen("scr-home");
+      if (!await sleep(500, token)) return finish(token, false);
+      tapAt($("targetApp").querySelector(".app-ico"));
+      addEvent("ui", "tap → " + appNameFrom(state.file) + " icon", "launcher");
+      if (!await sleep(800, token)) return finish(token, false);
+      showScreen("scr-login");
+      bump("activities");
+      addEvent("sys", "MainActivity started", "simulated");
+      setStep("launch", "done");
+      setCoverage(18);
+      if (!await sleep(700, token)) return finish(token, false);
+
+      /* inject */
+      setStep("inject", "active");
+      setStatus("Injecting agent…", "running");
+      setProgress(36, "Injecting DynaHook agent…");
+      addEvent("sys", "agent inject → target process", "simulated");
+      if (!await sleep(800, token)) return finish(token, false);
+      state.agentAttached = true;
+      $("agentBadge").classList.add("show");
+      var armed = ["crypto","storage","network","webview"].filter(moduleOn);
+      addEvent("sys", "hooks armed: " + (armed.length ? armed.join(", ") : "none"), "simulated");
+      setStep("inject", "done");
+      setEvidence(1);
+      toast("Agent attached — hooks armed");
+      if (!await sleep(800, token)) return finish(token, false);
+
+      /* explore: login */
+      setStep("explore", "active");
+      setStatus("Auto-exploring…", "running");
+      setProgress(44, "Filling login form automatically…");
+      tapAt($("inUser"));
+      if (!await sleep(450, token)) return finish(token, false);
+      if (!await typeInto("inUser", "test.user@dynahook.lab", token)) return finish(token, false);
+      bump("inputs");
+      addEvent("ui", "input filled → username", "trigger engine");
+      tapAt($("inPass"));
+      if (!await sleep(400, token)) return finish(token, false);
+      if (!await typeInto("inPass", "••••••••••", token)) return finish(token, false);
+      bump("inputs");
+      addEvent("ui", "input filled → password", "trigger engine");
+      setCoverage(34);
+      if (!await sleep(450, token)) return finish(token, false);
+      tapAt($("loginBtn"));
+      $("loginBtn").classList.add("pressed");
+      addEvent("ui", "tap → \"Log in\"", "auto-explore");
+      if (!await sleep(700, token)) return finish(token, false);
+      $("loginBtn").classList.remove("pressed");
+      state.loggedIn = true;
+
+      /* secure app: automation blocked, user must take over */
+      if ($("secureToggle").checked && !state.blockResolved){
+        state.blocked = true;
+        showScreen("scr-blocked");
+        bump("activities");
+        setStatus("Auto exploration blocked — manual control required", "running");
+        setProgress(50, "Blocked by app security check — your turn");
+        addEvent("sys", "root / emulator detection triggered — auto-explore BLOCKED", "manual control required", "auto");
+        toast("Auto exploration blocked — take control");
+        updateControlUI();
+        $("controlHint").scrollIntoView({ behavior:"smooth", block:"nearest" });
+        if (!await waitForUnblock(token)) return finish(token, false);
+        /* user passed the check manually; auto stays held until Resume Auto */
+        if (!await sleep(500, token)) return finish(token, false);
+      }
+
+      showScreen("scr-dash");
+      bump("activities");
+      addEvent("sys", "DashboardActivity reached — login accepted", "simulated");
+      setCoverage(46);
+      setProgress(52, "Exploring activities…");
+      if (!await sleep(900, token)) return finish(token, false);
+
+      /* explore modules */
+      var order = ["crypto","storage","network","webview"];
+      for (var i = 0; i < order.length; i++){
+        setProgress(52 + (i + 1) * 10, "Exploring " + MODULES[order[i]].title + "…");
+        if (!await exploreModule(order[i], token)) return finish(token, false);
+        setCoverage(46 + (i + 1) * 12);
+      }
+      setStep("explore", "done");
+
+      /* evidence */
+      setStep("evidence", "active");
+      setStatus("Collecting evidence…", "running");
+      setProgress(94, "Grading evidence L0–L3…");
+      addEvent("sys", "confirming leak / exploit condition", "simulated");
+      if (!await sleep(900, token)) return finish(token, false);
+      setEvidence(3);
+      setCoverage(100);
+      addEvent("sys", "evidence graded — highest level L3", "simulated");
+      setStep("evidence", "done");
+      setProgress(100, "Auto-explore complete — you have control");
+      if (!await sleep(600, token)) return finish(token, false);
+      finish(token, true);
+    })();
+  }
+
+  function finish(token, completed){
+    if (token !== state.token) return;
+    if (completed){
+      /* Auto-explore ended — do NOT end the session. Hand the phone to
+         the user for manual exploration; End Session is explicit. */
+      state.autoDone = true;
+      state.manual = true;
+      state.running = false;
+      setStep("manual", "active");
+      showScreen("scr-dash");
+      setStatus("Auto-explore finished — manual exploration", "running");
+      addEvent("sys", "auto-explore finished — switching to manual exploration, hooks stay armed", "press End Session when done", "auto");
+      toast("Auto-explore done — the phone is yours");
+      showSummary("Auto-explore complete — manual exploration open");
+      setRunningUI(false);
+      updateControlUI();
+      return;
+    }
+    stopTimer();
+    setRunningUI(false);
+    updateControlUI();
+  }
+
+  $("installBtn").addEventListener("click", function(){
+    if (!state.file || state.running) return;
+    var token = ++state.token;
+    setRunningUI(true);
+    startTimer();
+    doInstall(token, 0, 100).then(function(ok){
+      if (token !== state.token) return;
+      stopTimer();
+      setRunningUI(false);
+      if (ok){
+        setProgress(100, "Installed — ready to run");
+        setStatus("Installed — ready", "done");
+      }
+      updateControlUI();
+    });
+  });
+
+  $("runBtn").addEventListener("click", function(){
+    if (!state.file || state.running) return;
+    /* fresh counters for a new run */
+    state.counts = { activities:0, hooks:0, inputs:0, events:state.counts.events };
+    state.coverage = 0; state.evidence = -1;
+    state.blocked = false; state.blockResolved = false; state.loggedIn = false;
+    state.agentAttached = false; state.visitedModules = {}; state.countedInputs = {};
+    state.manualActions = 0;
+    $("manualCount").textContent = "manual actions: 0";
+    $("otpInput").value = "";
+    $("statActivities").textContent = "0";
+    $("statHooks").textContent = "0";
+    $("statInputs").textContent = "0";
+    $("covPct").textContent = "0%"; $("covFill").style.width = "0%";
+    document.querySelectorAll(".ev").forEach(function(el){ el.classList.remove("on"); });
+    document.querySelectorAll(".menu-item").forEach(function(el){ el.classList.remove("visited","pressed"); });
+    $("inUser").value = ""; $("inPass").value = "";
+    runFull();
+  });
+
+  $("pauseBtn").addEventListener("click", function(){
+    if (!state.running) return;
+    state.paused = !state.paused;
+    $("pauseBtn").textContent = state.paused ? "Resume" : "Pause";
+    if (state.paused) setStatus("Paused", "running");
+    else setStatus("Auto-exploring…", "running");
+  });
+
+  /* ---------- manual exploration handlers ---------- */
+  $("takeBtn").addEventListener("click", takeControl);
+  $("resumeBtn").addEventListener("click", resumeAuto);
+  $("endBtn").addEventListener("click", endSession);
+
+  $("targetApp").addEventListener("click", function(){
+    if (!guardManual()) return;
+    if (!state.installed){ toast("App is not installed yet"); return; }
+    logUser("tap → " + appNameFrom(state.file) + " icon", "launcher");
+    if (state.blocked){ showScreen("scr-blocked"); return; }
+    showScreen(state.loggedIn ? "scr-dash" : "scr-login");
+    bump("activities");
+  });
+
+  ["inUser","inPass"].forEach(function(id){
+    $(id).addEventListener("change", function(){
+      if (!state.manual || !this.value) return;
+      var field = id === "inUser" ? "username" : "password";
+      logUser("typed into " + field, "value not logged");
+      if (!state.countedInputs[id]){ state.countedInputs[id] = true; bump("inputs"); }
+    });
+    $(id).addEventListener("focus", function(){
+      if (!state.manual && (state.sessionActive || state.running)) guardManual();
+    });
+  });
+
+  $("loginBtn").addEventListener("click", function(){
+    if (!guardManual()) return;
+    if (!$("inUser").value.trim() || !$("inPass").value){
+      toast("Type a username and password first");
+      logUser("tap → \"Log in\"", "form incomplete");
+      return;
+    }
+    logUser("tap → \"Log in\"", "manual login");
+    state.loggedIn = true;
+    if ($("secureToggle").checked && !state.blockResolved){
+      state.blocked = true;
+      showScreen("scr-blocked");
+      bump("activities");
+      setStatus("Auto exploration blocked — manual control required", "running");
+      addEvent("sys", "root / emulator detection triggered — security check", "manual verification required", "auto");
+      updateControlUI();
+      return;
+    }
+    showScreen("scr-dash");
+    bump("activities");
+    setCoverage(Math.max(state.coverage, 46));
+    toast("Logged in — explore the activities");
+  });
+
+  document.querySelectorAll(".menu-item").forEach(function(item){
+    item.addEventListener("click", function(){
+      if (!guardManual()) return;
+      var name = item.getAttribute("data-menu");
+      logUser("tap → " + MODULES[name].sub, "manual exploration");
+      populateDetail(name);
+      showScreen("scr-detail");
+      bump("activities");
+    });
+  });
+
+  $("detailBtn").addEventListener("click", function(){
+    if (!guardManual()) return;
+    if (!state.currentDetail) return;
+    logUser("tap → \"" + MODULES[state.currentDetail].btn + "\"", "manual trigger");
+    fireModuleHooks(state.currentDetail, "user");
+  });
+
+  $("otpBtn").addEventListener("click", function(){
+    if (!guardManual()) return;
+    var code = $("otpInput").value.trim();
+    if (code !== "1234"){
+      logUser("submitted verification code", "rejected by app");
+      toast("Wrong code — simulation lab code is 1234");
+      return;
+    }
+    logUser("passed security check (one-time code)", "auto-explore unblocked");
+    state.blocked = false;
+    state.blockResolved = true;
+    state.loggedIn = true;
+    showScreen("scr-dash");
+    bump("activities");
+    setCoverage(Math.max(state.coverage, 46));
+    setStatus(state.running ? "Manual control — resume auto when ready" : "Manual exploration", "running");
+    toast("Verified — Resume Auto or keep exploring yourself");
+    updateControlUI();
+  });
+  $("otpInput").addEventListener("keydown", function(e){
+    if (e.key === "Enter"){ e.preventDefault(); $("otpBtn").click(); }
+  });
+
+  $("backBtn").addEventListener("click", function(){
+    if (!guardManual()) return;
+    logUser("pressed Back", state.currentScreen.replace("scr-",""));
+    if (state.currentScreen === "scr-detail") showScreen("scr-dash");
+    else if (state.currentScreen === "scr-blocked") showScreen("scr-login");
+    else if (state.currentScreen === "scr-dash" || state.currentScreen === "scr-login") showScreen("scr-home");
+    else toast("Already on the home screen");
+  });
+  $("homeBtn").addEventListener("click", function(){
+    if (!guardManual()) return;
+    logUser("pressed Home", "launcher");
+    showScreen("scr-home");
+  });
+
+  $("resetBtn").addEventListener("click", function(){
+    state.token++;
+    stopTimer();
+    setRunningUI(false);
+    state.installed = false;
+    state.sessionActive = false; state.manual = false; state.autoDone = false;
+    state.blocked = false; state.blockResolved = false; state.loggedIn = false;
+    state.agentAttached = false; state.visitedModules = {}; state.countedInputs = {};
+    state.manualActions = 0;
+    $("manualCount").textContent = "manual actions: 0";
+    $("otpInput").value = "";
+    state.counts = { activities:0, hooks:0, inputs:0, events:0 };
+    state.coverage = 0; state.evidence = -1;
+    ["boot","install","launch","inject","explore","evidence","manual"].forEach(function(s){ setStep(s, ""); });
+    $("statActivities").textContent = "0";
+    $("statHooks").textContent = "0";
+    $("statInputs").textContent = "0";
+    $("covPct").textContent = "0%"; $("covFill").style.width = "0%";
+    document.querySelectorAll(".ev").forEach(function(el){ el.classList.remove("on"); });
+    document.querySelectorAll(".menu-item").forEach(function(el){ el.classList.remove("visited","pressed"); });
+    $("inUser").value = ""; $("inPass").value = "";
+    $("targetApp").classList.remove("installed");
+    $("agentBadge").classList.remove("show");
+    $("installDialog").classList.remove("show");
+    $("summaryCard").classList.remove("show");
+    $("progressWrap").classList.remove("show");
+    $("timerPill").textContent = "00:00";
+    $("eventLog").innerHTML = '<div class="log-empty" id="logEmpty">// waiting for a session…<br>// pick a lab target or APK, then press Run Dynamic Analysis<br>// auto-explore + manual exploration; manual actions log as source=user</div>';
+    showScreen("scr-home");
+    setStatus(state.file ? "APK loaded — " + appNameFrom(state.file) : "Idle — no session", "");
+    if (state.file){ $("installBtn").disabled = false; $("runBtn").disabled = false; }
+    updateControlUI();
+  });
+
+  updateControlUI();
+})();
+</script>
+</body>
+</html>
