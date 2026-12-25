@@ -1,0 +1,4 @@
+InsecureBankv2:
+  weak_crypto: L2
+  cleartext_http: L2
+  insecure_storage: L2
