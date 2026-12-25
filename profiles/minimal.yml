@@ -1,0 +1,2 @@
+profile: minimal
+modules: crypto,network
