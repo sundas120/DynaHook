@@ -1,8 +1,10 @@
 # DynaHook real-APK test matrix
 
 Targets are intentionally vulnerable training apps only (authorized lab use).
-No on-device result is claimed until a matrix run completes; this file
-records target verification done 2026-12-25.
+Matrix run completed 2026-12-25: AndroGoat + allsafe v1.6/v1.5/v1.4/v1.2,
+5/5 agent injection + DYNAHOOK_HELLO PASS, no HELLO_FAILED:
+https://github.com/sundas120/DynaHook/actions/runs/51734560362
+Screenshot/logcat artifact saved per target.
 
 | Target | APK URL | Size | Package | Verified |
 |---|---|---|---|---|
