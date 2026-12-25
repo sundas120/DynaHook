@@ -1,0 +1,12 @@
+# Expected evidence levels per lab app (G11). Finding IDs are assigned
+# by the static analyzer; types below are the realistic level targets.
+InsecureBankv2:
+  weak_crypto: L2
+  cleartext_http: L2
+DIVA:
+  insecure_storage: L2
+AndroGoat:
+  weak_crypto: L1
+  ssl_validation_disabled: L1
+UnCrackableL1:
+  analysis_status: blocked
