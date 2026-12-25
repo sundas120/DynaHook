@@ -49,6 +49,8 @@ def cmd_run(args):
     guard = ({"analysis_status": "blocked", "reason": "no_device"}
              if not device_ok else classify(10, 10, "", events))
     dyn = evaluate_all(findings, events)
+    from .risk import compute_risk
+    risk = compute_risk(dyn, findings)
     for d in dyn:
         d["stability"] = "0/0"; d["analysis_status"] = guard["analysis_status"]
     session = {"session_id": session_id, "apk": info, "pkg": pkg,
@@ -59,6 +61,7 @@ def cmd_run(args):
                "coverage": coverage(manifest, events, dyn, info["dex_class_count"]),
                "visibility": {"java": "none" if not device_ok else "pending_agent",
                               "native_ssl": "none", "flutter_dart": "none"},
+               "risk_engine": risk,
                "counters": {"events": 0, "dropped_events": 0},
                "manifest": {"dynahook_version": __version__,
                             "apk_sha256": info["sha256"],
@@ -66,7 +69,14 @@ def cmd_run(args):
     out = write_reports(pathlib.Path("sessions") / session_id, session, dyn, events)
     print(json.dumps({"session_id": session_id, "out": str(out),
                       "analysis_status": guard["analysis_status"],
-                      "findings": len(findings)}, indent=2))
+                      "findings": len(findings),
+                      "risk": {"session_risk_score": risk["session_risk_score"],
+                               "max_composite_risk": risk["max_composite_risk"],
+                               "mean_composite_risk": risk["mean_composite_risk"],
+                               "ssvc_actions": risk["ssvc_actions"],
+                               "max_cvss": risk["max_cvss"],
+                               "max_epss_estimate": risk["max_epss_estimate"]}},
+                     indent=2))
     if not device_ok:
         print("NOTE: no Android 11 emulator reachable; session is honestly "
               "blocked, findings stay L0. Run `dynahook doctor` for fixes.")
