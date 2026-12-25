@@ -112,3 +112,57 @@ def test_axml_on_real_apk_if_present():
     assert info["package"] == "owasp.sat.agoat"
     assert info["activities"], info
     assert any(p.startswith("android.permission.") for p in info["permissions"])
+
+def test_manual_state_machine_and_commands():
+    from dynahook.manual import (SessionControl, State, InvalidTransition,
+        tap_command, swipe_command, text_command, key_command,
+        screenshot_command, dump_commands, detect_blocked)
+    c = SessionControl("s1", "com.x")
+    assert c.state is State.AUTO and not c.manual_allowed
+    try:
+        c.log_action("manual.tap", {"x": 1, "y": 2}); assert False
+    except InvalidTransition:
+        pass
+    # Secure app blocks auto -> manual required -> user takes control
+    assert detect_blocked(ui_text="Please sign in to continue") == "login_wall"
+    assert detect_blocked(logcat_text="root check failed /system/bin/su") == "root_detected"
+    assert detect_blocked(no_progress=True) == "no_progress"
+    assert detect_blocked(ui_text="Welcome") is None
+    c.blocked("login_wall")
+    assert c.state is State.BLOCKED_MANUAL_REQUIRED and c.manual_allowed
+    c.take_control(); assert c.state is State.MANUAL
+    e = c.log_action("manual.tap", {"x": 10, "y": 20})
+    assert e.source == "user" and e.module == "manual"
+    # Resume auto, then auto finishes -> manual still available
+    c.resume_auto(); assert c.state is State.AUTO
+    c.auto_done(); assert c.state is State.AUTO_DONE_MANUAL and c.manual_allowed
+    c.log_action("manual.key", {"key": "back"})
+    c.end(); assert c.state is State.ENDED
+    try:
+        c.resume_auto(); assert False
+    except InvalidTransition:
+        pass
+    # Command building (no device)
+    assert tap_command(3, 4) == ["shell", "input", "tap", "3", "4"]
+    assert swipe_command(1, 2, 3, 4)[2] == "swipe"
+    assert text_command("a b")[-1] == "a%sb"
+    assert key_command("back")[-1] == "KEYCODE_BACK"
+    assert key_command("home")[-1] == "KEYCODE_HOME"
+    assert screenshot_command() == ["exec-out", "screencap", "-p"]
+    assert dump_commands()[0][1] == "uiautomator"
+
+def test_explorer_pause_resume_blocked_callback():
+    from dynahook.manual import SessionControl, State
+    from dynahook.trigger.explorer import Explorer
+    seen = []
+    c = SessionControl("s2", "com.x")
+    ex = Explorer(control=c, on_blocked=seen.append)
+    nodes = [{"text": "Login", "resource_id": "id/login", "class": "Button",
+              "clickable": True, "bounds": "[0,0][100,50]", "package": "com.x"}]
+    assert ex.observe(nodes)
+    assert ex.check_blocked(ui_text="sign in required") == "login_wall"
+    assert ex.paused and seen == ["login_wall"]
+    assert c.state is State.BLOCKED_MANUAL_REQUIRED
+    assert ex.observe(nodes) == []          # auto yields while paused
+    c.take_control(); ex.resume()
+    assert not ex.paused and c.state is State.AUTO
