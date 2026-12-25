@@ -1,0 +1,2 @@
+profile: default
+modules: crypto,storage,network,webview,privacy,logging
