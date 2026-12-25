@@ -1,0 +1,81 @@
+name: DynaHook Test Matrix
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: AndroGoat
+            apk_url: "https://github.com/satishpatnayak/MyTest/raw/master/AndroGoat.apk"
+            pkg: "owasp.sat.agoat"
+          - target: allsafe-v1.6
+            apk_url: "https://github.com/t0thkr1s/allsafe-android/releases/download/v.1.6/allsafe.apk"
+            pkg: "infosecadventures.allsafe"
+          - target: allsafe-v1.5
+            apk_url: "https://github.com/t0thkr1s/allsafe-android/releases/download/v1.5/allsafe.apk"
+            pkg: "infosecadventures.allsafe"
+          - target: allsafe-v1.4
+            apk_url: "https://github.com/t0thkr1s/allsafe-android/releases/download/v1.4/allsafe.apk"
+            pkg: "infosecadventures.allsafe"
+          - target: allsafe-v1.2
+            apk_url: "https://github.com/t0thkr1s/allsafe-android/releases/download/v1.2/allsafe.apk"
+            pkg: "infosecadventures.allsafe"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+      - name: Android 11 emulator + DynaHook test ${{ matrix.target }}
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: |
+            adb devices
+            adb shell getprop ro.build.version.release
+            adb root || true
+            adb shell setenforce 0 || true
+            curl -L -o /tmp/app.apk "${{ matrix.apk_url }}"
+            ls -l /tmp/app.apk
+            adb install -r /tmp/app.apk
+            adb shell pm path ${{ matrix.pkg }}
+            mkdir -p lab-output
+            cat dynahook-binaries.tar.gz.b64.part* | base64 -d | tar -xzf -
+            adb push dist/x86_64/libdynahook.so /data/local/tmp/libdynahook.so
+            adb shell chmod 755 /data/local/tmp/libdynahook.so
+            adb shell chcon u:object_r:system_file:s0 /data/local/tmp/libdynahook.so || true
+            printf '#!/system/bin/sh\nexport LD_PRELOAD=/data/local/tmp/libdynahook.so\nexec "$@"\n' > /tmp/dynahook_wrap.sh
+            adb push /tmp/dynahook_wrap.sh /data/local/tmp/dynahook_wrap.sh
+            adb shell chmod 755 /data/local/tmp/dynahook_wrap.sh
+            adb shell chcon u:object_r:system_file:s0 /data/local/tmp/dynahook_wrap.sh || true
+            adb shell setprop wrap.${{ matrix.pkg }} /data/local/tmp/dynahook_wrap.sh
+            adb forward tcp:27183 localabstract:dynahook_agent
+            adb shell am force-stop ${{ matrix.pkg }} || true
+            adb shell monkey -p ${{ matrix.pkg }} -c android.intent.category.LAUNCHER 1 || true
+            sleep 5
+            adb shell pidof ${{ matrix.pkg }} || true
+            python3 scripts/hello_client.py || echo "HELLO_FAILED ${{ matrix.target }}"
+            adb shell monkey -p ${{ matrix.pkg }} --seed 42 --throttle 200 -v 200 || true
+            adb logcat -d > lab-output/logcat.txt || true
+            grep -i dynahook lab-output/logcat.txt || true
+            adb shell screencap -p /sdcard/screen.png || true
+            adb pull /sdcard/screen.png lab-output/screen.png || true
+            adb shell setprop wrap.${{ matrix.pkg }} "" || true
+      - name: Upload lab output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dynahook-${{ matrix.target }}
+          path: lab-output/
+          if-no-files-found: ignore
