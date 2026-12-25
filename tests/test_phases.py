@@ -178,3 +178,18 @@ def test_real100_catalog():
         assert c["min_sdk"] <= 30
         assert not c["nativecode"] or "x86_64" in c["nativecode"]
         assert len(c["sha256"]) == 64
+
+def test_device_session_scaling_and_logic():
+    import importlib.util, pathlib
+    spec = importlib.util.spec_from_file_location(
+        "device_session_server",
+        pathlib.Path(__file__).parent.parent / "scripts" / "device_session_server.py")
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    assert m.parse_wm_size("Physical size: 1080x2340") == (1080, 2340)
+    assert m.parse_wm_size("garbage") is None
+    assert m.scale_tap(0.5, 0.5, 1080, 2340) == (539, 1169)
+    assert m.scale_tap(0, 0, 1080, 2340) == (0, 0)
+    assert m.scale_tap(1.5, -1, 1080, 2340) == (1079, 0)  # clamped
+    assert m.do_key("nope")["ok"] is False
+    assert m.do_swipe("diagonal")["ok"] is False
+    assert "Pixel 5" in m.PAGE and "temporary" in m.PAGE
