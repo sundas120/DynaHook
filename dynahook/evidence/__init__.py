@@ -87,5 +87,9 @@ def evaluate_all(findings, events, trigger_results=None, storage_diff=None):
         out.append({"finding_id": f.id, "evidence_level": f"L{level}",
                     "evidence_event_ids": ids, "explanation": why,
                     "trigger_status": trigger_results.get(f.id, "not_triggered"),
-                    "owasp": f.owasp})
+                    "owasp": f.owasp, "type": f.type,
+                    "severity": getattr(f, "severity", ""),
+                    "category": getattr(f, "category", ""),
+                    "title": getattr(f, "title", ""),
+                    "cwe": getattr(f, "cwe", "")})
     return out
