@@ -1,0 +1,4 @@
+AndroGoat:
+  weak_crypto: L1
+  ssl_validation_disabled: L1
+  exported_component: L1
