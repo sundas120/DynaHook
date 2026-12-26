@@ -1,0 +1,1335 @@
+{
+ "date": "2026-12-26",
+ "pairs": [
+  {
+   "benchmark": "Crypto/BlockCipher-ECB-InformationExposure-Lean",
+   "expected_rule_ids": [
+    "AMASA-CRYPTO-001"
+   ],
+   "expected_rule_titles": [
+    "ECB mode used for encryption"
+   ],
+   "benign": {
+    "file": "ghera-sample/BlockCipher-ECB-InformationExposure-Lean-benign.apk",
+    "size_bytes": 971340,
+    "sha256": "6b5631ecb256b661289f367c9a595e89b71f2b76a856138e05f62c405434d10a",
+    "unique_findings": 15,
+    "found_rule_ids": [
+     "AMASA-AUTH-004",
+     "AMASA-AUTH-007",
+     "AMASA-NETWORK-003",
+     "AMASA-NETWORK-013",
+     "AMASA-PLATFORM-014",
+     "AMASA-PRIVACY-002",
+     "AMASA-PRIVACY-007",
+     "AMASA-RESILIENCE-001",
+     "AMASA-RESILIENCE-002",
+     "AMASA-RESILIENCE-003",
+     "AMASA-RESILIENCE-004",
+     "AMASA-RESILIENCE-005",
+     "AMASA-RESILIENCE-006",
+     "AMASA-RESILIENCE-008",
+     "AMASA-STORAGE-014"
+    ],
+    "mapped_detected": false,
+    "job_risk_score": 69.7,
+    "max_amasa_index": 82.3,
+    "scan_seconds": 1.85,
+    "engines": {
+     "jadx": {
+      "evaluated": 0,
+      "not_evaluated": 102
+     },
+     "apktool": {
+      "evaluated": 0,
+      "not_evaluated": 58
+     },
+     "androguard": {
+      "evaluated": 110,
+      "not_evaluated": 0
+     }
+    }
+   },
+   "secure": {
+    "file": "ghera-sample/BlockCipher-ECB-InformationExposure-Lean-secure.apk",
+    "size_bytes": 971205,
+    "sha256": "34b15639475e304027b4e46d538b039b090217ba1386a0300e49593abeeecd51",
+    "unique_findings": 15,
+    "found_rule_ids": [
+     "AMASA-AUTH-004",
+     "AMASA-AUTH-007",
+     "AMASA-NETWORK-003",
+     "AMASA-NETWORK-013",
+     "AMASA-PLATFORM-014",
+     "AMASA-PRIVACY-002",
+     "AMASA-PRIVACY-007",
+     "AMASA-RESILIENCE-001",
+     "AMASA-RESILIENCE-002",
+     "AMASA-RESILIENCE-003",
+     "AMASA-RESILIENCE-004",
+     "AMASA-RESILIENCE-005",
+     "AMASA-RESILIENCE-006",
+     "AMASA-RESILIENCE-008",
+     "AMASA-STORAGE-014"
+    ],
+    "mapped_detected": false,
+    "job_risk_score": 69.7,
+    "max_amasa_index": 82.3,
+    "scan_seconds": 1.79,
+    "engines": {
+     "jadx": {
+      "evaluated": 0,
+      "not_evaluated": 102
+     },
+     "apktool": {
+      "evaluated": 0,
+      "not_evaluated": 58
+     },
+     "androguard": {
+      "evaluated": 110,
+      "not_evaluated": 0
+     }
+    }
+   },
+   "outcome": "FN",
+   "secure_outcome": "TN"
+  },
+  {
+   "benchmark": "Crypto/BlockCipher-NonRandomIV-InformationExposure-Lean",
+   "expected_rule_ids": [
+    "AMASA-CRYPTO-007"
+   ],
+   "expected_rule_titles": [
+    "Hardcoded or static initialization vector"
+   ],
+   "benign": {
+    "file": "ghera-sample/BlockCipher-NonRandomIV-InformationExposure-Lean-benign.apk",
+    "size_bytes": 972006,
+    "sha256": "b60d056c35309dd0b81fbbcb4940b2adce23c3d2add6c87fc910170b80bb8e9b",
+    "unique_findings": 16,
+    "found_rule_ids": [
+     "AMASA-AUTH-004",
+     "AMASA-AUTH-007",
+     "AMASA-CRYPTO-014",
+     "AMASA-NETWORK-003",
+     "AMASA-NETWORK-013",
+     "AMASA-PLATFORM-014",
+     "AMASA-PRIVACY-002",
+     "AMASA-PRIVACY-007",
+     "AMASA-RESILIENCE-001",
+     "AMASA-RESILIENCE-002",
+     "AMASA-RESILIENCE-003",
+     "AMASA-RESILIENCE-004",
+     "AMASA-RESILIENCE-005",
+     "AMASA-RESILIENCE-006",
+     "AMASA-RESILIENCE-008",
+     "AMASA-STORAGE-014"
+    ],
+    "mapped_detected": false,
+    "job_risk_score": 70.3,
+    "max_amasa_index": 82.3,
+    "scan_seconds": 1.76,
+    "engines": {
+     "jadx": {
+      "evaluated": 0,
+      "not_evaluated": 102
+     },
+     "apktool": {
+      "evaluated": 0,
+      "not_evaluated": 58
+     },
+     "androguard": {
+      "evaluated": 110,
+      "not_evaluated": 0
+     }
+    }
+   },
+   "secure": {
+    "file": "ghera-sample/BlockCipher-NonRandomIV-InformationExposure-Lean-secure.apk",
+    "size_bytes": 971292,
+    "sha256": "d46b5c6e9f44d5b5fb02c51bfab542de110eef19fcdb076a77e951f57dc42e48",
+    "unique_findings": 16,
+    "found_rule_ids": [
+     "AMASA-AUTH-004",
+     "AMASA-AUTH-007",
+     "AMASA-CRYPTO-014",
+     "AMASA-NETWORK-003",
+     "AMASA-NETWORK-013",
+     "AMASA-PLATFORM-014",
+     "AMASA-PRIVACY-002",
+     "AMASA-PRIVACY-007",
+     "AMASA-RESILIENCE-001",
+     "AMASA-RESILIENCE-002",
+     "AMASA-RESILIENCE-003",
+     "AMASA-RESILIENCE-004",
+     "AMASA-RESILIENCE-005",
+     "AMASA-RESILIENCE-006",
+     "AMASA-RESILIENCE-008",
+     "AMASA-STORAGE-014"
+    ],
+    "mapped_detected": false,
+    "job_risk_score": 70.3,
+    "max_amasa_index": 82.3,
+    "scan_seconds": 1.82,
+    "engines": {
+     "jadx": {
+      "evaluated": 0,
+      "not_evaluated": 102
+     },
+     "apktool": {
+      "evaluated": 0,
+      "not_evaluated": 58
+     },
+     "androguard": {
+      "evaluated": 110,
+      "not_evaluated": 0
+     }
+    }
+   },
+   "outcome": "FN",
+   "secure_outcome": "TN"
+  },
+  {
+   "benchmark": "Crypto/ConstantKey-ForgeryAttack-Lean",
+   "expected_rule_ids": [
+    "AMASA-CRYPTO-006"
+   ],
+   "expected_rule_titles": [
+    "Hardcoded cryptographic key"
+   ],
+   "benign": {
+    "file": "ghera-sample/ConstantKey-ForgeryAttack-Lean-benign.apk",
+    "size_bytes": 970738,
+    "sha256": "6ca0d0150448b93350f3ed9a07fecbba968a74eeb792f877c09c846dd0efe30d",
+    "unique_findings": 15,
+    "found_rule_ids": [
+     "AMASA-AUTH-004",
+     "AMASA-AUTH-007",
+     "AMASA-NETWORK-003",
+     "AMASA-NETWORK-013",
+     "AMASA-PLATFORM-014",
+     "AMASA-PRIVACY-002",
+     "AMASA-PRIVACY-007",
+     "AMASA-RESILIENCE-001",
+     "AMASA-RESILIENCE-002",
+     "AMASA-RESILIENCE-003",
+     "AMASA-RESILIENCE-004",
+     "AMASA-RESILIENCE-005",
+     "AMASA-RESILIENCE-006",
+     "AMASA-RESILIENCE-008",
+     "AMASA-STORAGE-014"
+    ],
+    "mapped_detected": false,
+    "job_risk_score": 69.7,
+    "max_amasa_index": 82.3,
+    "scan_seconds": 1.91,
+    "engines": {
+     "jadx": {
+      "evaluated": 0,
+      "not_evaluated": 102
+     },
+     "apktool": {
+      "evaluated": 0,
+      "not_evaluated": 58
+     },
+     "androguard": {
+      "evaluated": 110,
+      "not_evaluated": 0
+     }
+    }
+   },
+   "secure": {
+    "file": "ghera-sample/ConstantKey-ForgeryAttack-Lean-secure.apk",
+    "size_bytes": 970995,
+    "sha256": "d1dbfab11249072c3c787015b8015e17b62400be7504204dea9cb94796fd165b",
+    "unique_findings": 15,
+    "found_rule_ids": [
+     "AMASA-AUTH-004",
+     "AMASA-AUTH-007",
+     "AMASA-NETWORK-003",
+     "AMASA-NETWORK-013",
+     "AMASA-PLATFORM-014",
+     "AMASA-PRIVACY-002",
+     "AMASA-PRIVACY-007",
+     "AMASA-RESILIENCE-001",
+     "AMASA-RESILIENCE-002",
+     "AMASA-RESILIENCE-003",
+     "AMASA-RESILIENCE-004",
+     "AMASA-RESILIENCE-005",
+     "AMASA-RESILIENCE-006",
+     "AMASA-RESILIENCE-008",
+     "AMASA-STORAGE-014"
+    ],
+    "mapped_detected": false,
+    "job_risk_score": 69.7,
+    "max_amasa_index": 82.3,
+    "scan_seconds": 1.85,
+    "engines": {
+     "jadx": {
+      "evaluated": 0,
+      "not_evaluated": 102
+     },
+     "apktool": {
+      "evaluated": 0,
+      "not_evaluated": 58
+     },
+     "androguard": {
+      "evaluated": 110,
+      "not_evaluated": 0
+     }
+    }
+   },
+   "outcome": "FN",
+   "secure_outcome": "TN"
+  },
+  {
+   "benchmark": "Crypto/PBE-ConstantSalt-InformationExposure-Lean",
+   "expected_rule_ids": [
+    "AMASA-CRYPTO-008"
+   ],
+   "expected_rule_titles": [
+    "Static salt used in password hashing"
+   ],
+   "benign": {
+    "file": "ghera-sample/PBE-ConstantSalt-InformationExposure-Lean-benign.apk",
+    "size_bytes": 972912,
+    "sha256": "2fb6f85585ffc05e9bbc290b883a99239ea70b510a3c8077843c7b6d57776279",
+    "unique_findings": 16,
+    "found_rule_ids": [
+     "AMASA-AUTH-004",
+     "AMASA-AUTH-007",
+     "AMASA-CRYPTO-014",
+     "AMASA-NETWORK-003",
+     "AMASA-NETWORK-013",
+     "AMASA-PLATFORM-014",
+     "AMASA-PRIVACY-002",
+     "AMASA-PRIVACY-007",
+     "AMASA-RESILIENCE-001",
+     "AMASA-RESILIENCE-002",
+     "AMASA-RESILIENCE-003",
+     "AMASA-RESILIENCE-004",
+     "AMASA-RESILIENCE-005",
+     "AMASA-RESILIENCE-006",
+     "AMASA-RESILIENCE-008",
+     "AMASA-STORAGE-014"
+    ],
+    "mapped_detected": false,
+    "job_risk_score": 70.3,
+    "max_amasa_index": 82.3,
+    "scan_seconds": 1.99,
+    "engines": {
+     "jadx": {
+      "evaluated": 0,
+      "not_evaluated": 102
+     },
+     "apktool": {
+      "evaluated": 0,
+      "not_evaluated": 58
+     },
+     "androguard": {
+      "evaluated": 110,
+      "not_evaluated": 0
+     }
+    }
+   },
+   "secure": {
+    "file": "ghera-sample/PBE-ConstantSalt-InformationExposure-Lean-secure.apk",
+    "size_bytes": 972067,
+    "sha256": "b784bf86ce5e2a7f9ce42ef6bd3a1aadfdf5b8917479e2f4a472ce45a7d29cb3",
+    "unique_findings": 16,
+    "found_rule_ids": [
+     "AMASA-AUTH-004",
+     "AMASA-AUTH-007",
+     "AMASA-CRYPTO-014",
+     "AMASA-NETWORK-003",
+     "AMASA-NETWORK-013",
+     "AMASA-PLATFORM-014",
+     "AMASA-PRIVACY-002",
+     "AMASA-PRIVACY-007",
+     "AMASA-RESILIENCE-001",
+     "AMASA-RESILIENCE-002",
+     "AMASA-RESILIENCE-003",
+     "AMASA-RESILIENCE-004",
+     "AMASA-RESILIENCE-005",
+     "AMASA-RESILIENCE-006",
+     "AMASA-RESILIENCE-008",
+     "AMASA-STORAGE-014"
+    ],
+    "mapped_detected": false,
+    "job_risk_score": 70.3,
+    "max_amasa_index": 82.3,
+    "scan_seconds": 1.85,
+    "engines": {
+     "jadx": {
+      "evaluated": 0,
+      "not_evaluated": 102
+     },
+     "apktool": {
+      "evaluated": 0,
+      "not_evaluated": 58
+     },
+     "androguard": {
+      "evaluated": 110,
+      "not_evaluated": 0
+     }
+    }
+   },
+   "outcome": "FN",
+   "secure_outcome": "TN"
+  },
+  {
+   "benchmark": "Networking/IncorrectHostNameVerification-MITM-Lean",
+   "expected_rule_ids": [
+    "AMASA-NETWORK-005"
+   ],
+   "expected_rule_titles": [
+    "HostnameVerifier that accepts all hostnames"
+   ],
+   "benign": {
+    "file": "ghera-sample/IncorrectHostNameVerification-MITM-Lean-benign.apk",
+    "size_bytes": 1079595,
+    "sha256": "d107ada1507e85c10bde5beb5dd687dfe6edcdd2c48a38fa23b11a0b98cfdebe",
+    "unique_findings": 17,
+    "found_rule_ids": [
+     "AMASA-AUTH-004",
+     "AMASA-AUTH-007",
+     "AMASA-CODE-012",
+     "AMASA-NETWORK-003",
+     "AMASA-NETWORK-004",
+     "AMASA-NETWORK-013",
+     "AMASA-PLATFORM-014",
+     "AMASA-PRIVACY-002",
+     "AMASA-PRIVACY-007",
+     "AMASA-RESILIENCE-001",
+     "AMASA-RESILIENCE-002",
+     "AMASA-RESILIENCE-003",
+     "AMASA-RESILIENCE-004",
+     "AMASA-RESILIENCE-005",
+     "AMASA-RESILIENCE-006",
+     "AMASA-RESILIENCE-008",
+     "AMASA-STORAGE-014"
+    ],
+    "mapped_detected": false,
+    "job_risk_score": 77.6,
+    "max_amasa_index": 93.5,
+    "scan_seconds": 1.94,
+    "engines": {
+     "jadx": {
+      "evaluated": 0,
+      "not_evaluated": 102
+     },
+     "apktool": {
+      "evaluated": 0,
+      "not_evaluated": 58
+     },
+     "androguard": {
+      "evaluated": 110,
+      "not_evaluated": 0
+     }
+    }
+   },
+   "secure": {
+    "file": "ghera-sample/IncorrectHostNameVerification-MITM-Lean-secure.apk",
+    "size_bytes": 970361,
+    "sha256": "b34eb8b7e576cff51bfd9de9abff84d91e3359f518573c2e6f2e2aeffe6e3e98",
+    "unique_findings": 16,
+    "found_rule_ids": [
+     "AMASA-AUTH-004",
+     "AMASA-AUTH-007",
+     "AMASA-CODE-012",
+     "AMASA-NETWORK-003",
+     "AMASA-NETWORK-013",
+     "AMASA-PLATFORM-014",
+     "AMASA-PRIVACY-002",
+     "AMASA-PRIVACY-007",
+     "AMASA-RESILIENCE-001",
+     "AMASA-RESILIENCE-002",
+     "AMASA-RESILIENCE-003",
+     "AMASA-RESILIENCE-004",
+     "AMASA-RESILIENCE-005",
+     "AMASA-RESILIENCE-006",
+     "AMASA-RESILIENCE-008",
+     "AMASA-STORAGE-014"
+    ],
+    "mapped_detected": false,
+    "job_risk_score": 69.8,
+    "max_amasa_index": 82.3,
+    "scan_seconds": 1.86,
+    "engines": {
+     "jadx": {
+      "evaluated": 0,
+      "not_evaluated": 102
+     },
+     "apktool": {
+      "evaluated": 0,
+      "not_evaluated": 58
+     },
+     "androguard": {
+      "evaluated": 110,
+      "not_evaluated": 0
+     }
+    }
+   },
+   "outcome": "FN",
+   "secure_outcome": "TN"
+  },
+  {
+   "benchmark": "Networking/CheckValidity-InformationExposure-Lean",
+   "expected_rule_ids": [
+    "AMASA-NETWORK-004"
+   ],
+   "expected_rule_titles": [
+    "Custom TrustManager that accepts all certificates"
+   ],
+   "benign": {
+    "file": "ghera-sample/CheckValidity-InformationExposure-Lean-benign.apk",
+    "size_bytes": 1079572,
+    "sha256": "5a4779bc254c19dffb5370bfce4f12d44daf35ba7fa52ff8c0676c254e06bba7",
+    "unique_findings": 17,
+    "found_rule_ids": [
+     "AMASA-AUTH-004",
+     "AMASA-AUTH-007",
+     "AMASA-CODE-012",
+     "AMASA-NETWORK-003",
+     "AMASA-NETWORK-004",
+     "AMASA-NETWORK-013",
+     "AMASA-PLATFORM-014",
+     "AMASA-PRIVACY-002",
+     "AMASA-PRIVACY-007",
+     "AMASA-RESILIENCE-001",
+     "AMASA-RESILIENCE-002",
+     "AMASA-RESILIENCE-003",
+     "AMASA-RESILIENCE-004",
+     "AMASA-RESILIENCE-005",
+     "AMASA-RESILIENCE-006",
+     "AMASA-RESILIENCE-008",
+     "AMASA-STORAGE-014"
+    ],
+    "mapped_detected": true,
+    "job_risk_score": 77.6,
+    "max_amasa_index": 93.5,
+    "scan_seconds": 1.99,
+    "engines": {
+     "jadx": {
+      "evaluated": 0,
+      "not_evaluated": 102
+     },
+     "apktool": {
+      "evaluated": 0,
+      "not_evaluated": 58
+     },
+     "androguard": {
+      "evaluated": 110,
+      "not_evaluated": 0
+     }
+    }
+   },
+   "secure": {
+    "file": "ghera-sample/CheckValidity-InformationExposure-Lean-secure.apk",
+    "size_bytes": 971442,
+    "sha256": "b84ffdd09c351f4e7de110c4955a0c989332d04a4874332f5b75d2ca51b61a2f",
+    "unique_findings": 17,
+    "found_rule_ids": [
+     "AMASA-AUTH-004",
+     "AMASA-AUTH-007",
+     "AMASA-CODE-012",
+     "AMASA-NETWORK-003",
+     "AMASA-NETWORK-004",
+     "AMASA-NETWORK-013",
+     "AMASA-PLATFORM-014",
+     "AMASA-PRIVACY-002",
+     "AMASA-PRIVACY-007",
+     "AMASA-RESILIENCE-001",
+     "AMASA-RESILIENCE-002",
+     "AMASA-RESILIENCE-003",
+     "AMASA-RESILIENCE-004",
+     "AMASA-RESILIENCE-005",
+     "AMASA-RESILIENCE-006",
+     "AMASA-RESILIENCE-008",
+     "AMASA-STORAGE-014"
+    ],
+    "mapped_detected": true,
+    "job_risk_score": 77.6,
+    "max_amasa_index": 93.5,
+    "scan_seconds": 1.86,
+    "engines": {
+     "jadx": {
+      "evaluated": 0,
+      "not_evaluated": 102
+     },
+     "apktool": {
+      "evaluated": 0,
+      "not_evaluated": 58
+     },
+     "androguard": {
+      "evaluated": 110,
+      "not_evaluated": 0
+     }
+    }
+   },
+   "outcome": "TP",
+   "secure_outcome": "FP"
+  },
+  {
+   "benchmark": "Web/WebViewIgnoreSSLWarning-MITM-Lean",
+   "expected_rule_ids": [
+    "AMASA-NETWORK-006",
+    "AMASA-NETWORK-008"
+   ],
+   "expected_rule_titles": [
+    "SSL error handler proceeds despite certificate errors",
+    "Insecure WebView SSL error handling"
+   ],
+   "benign": {
+    "file": "ghera-sample/WebViewIgnoreSSLWarning-MITM-Lean-benign.apk",
+    "size_bytes": 1076887,
+    "sha256": "b25f3fa0a270bd87bbbae492e04efa4c365a4db0f065ad792dc7c6f4f614af6c",
+    "unique_findings": 17,
+    "found_rule_ids": [
+     "AMASA-AUTH-004",
+     "AMASA-AUTH-007",
+     "AMASA-CODE-012",
+     "AMASA-NETWORK-003",
+     "AMASA-NETWORK-008",
+     "AMASA-NETWORK-013",
+     "AMASA-PLATFORM-014",
+     "AMASA-PRIVACY-002",
+     "AMASA-PRIVACY-007",
+     "AMASA-RESILIENCE-001",
+     "AMASA-RESILIENCE-002",
+     "AMASA-RESILIENCE-003",
+     "AMASA-RESILIENCE-004",
+     "AMASA-RESILIENCE-005",
+     "AMASA-RESILIENCE-006",
+     "AMASA-RESILIENCE-008",
+     "AMASA-STORAGE-014"
+    ],
+    "mapped_detected": true,
+    "job_risk_score": 72.3,
+    "max_amasa_index": 82.3,
+    "scan_seconds": 1.98,
+    "engines": {
+     "jadx": {
+      "evaluated": 0,
+      "not_evaluated": 102
+     },
+     "apktool": {
+      "evaluated": 0,
+      "not_evaluated": 58
+     },
+     "androguard": {
+      "evaluated": 110,
+      "not_evaluated": 0
+     }
+    }
+   },
+   "secure": {
+    "file": "ghera-sample/WebViewIgnoreSSLWarning-MITM-Lean-secure.apk",
+    "size_bytes": 968781,
+    "sha256": "ec96a9f03a458a88025d819841cb5342ce14b41d48e9f38260d5caa28815717a",
+    "unique_findings": 16,
+    "found_rule_ids": [
+     "AMASA-AUTH-004",
+     "AMASA-AUTH-007",
+     "AMASA-CODE-012",
+     "AMASA-NETWORK-003",
+     "AMASA-NETWORK-008",
+     "AMASA-NETWORK-013",
+     "AMASA-PLATFORM-014",
+     "AMASA-PRIVACY-002",
+     "AMASA-PRIVACY-007",
+     "AMASA-RESILIENCE-001",
+     "AMASA-RESILIENCE-002",
+     "AMASA-RESILIENCE-003",
+     "AMASA-RESILIENCE-005",
+     "AMASA-RESILIENCE-006",
+     "AMASA-RESILIENCE-008",
+     "AMASA-STORAGE-014"
+    ],
+    "mapped_detected": true,
+    "job_risk_score": 72.3,
+    "max_amasa_index": 82.3,
+    "scan_seconds": 1.74,
+    "engines": {
+     "jadx": {
+      "evaluated": 0,
+      "not_evaluated": 102
+     },
+     "apktool": {
+      "evaluated": 0,
+      "not_evaluated": 58
+     },
+     "androguard": {
+      "evaluated": 110,
+      "not_evaluated": 0
+     }
+    }
+   },
+   "outcome": "TP",
+   "secure_outcome": "FP"
+  },
+  {
+   "benchmark": "Web/WebViewAllowFileAccess-UnauthorizedFileAccess-Lean",
+   "expected_rule_ids": [
+    "AMASA-PLATFORM-010"
+   ],
+   "expected_rule_titles": [
+    "WebView file access or universal access from file URLs"
+   ],
+   "benign": {
+    "file": "ghera-sample/WebViewAllowFileAccess-UnauthorizedFileAccess-Lean-benign.apk",
+    "size_bytes": 967866,
+    "sha256": "c7d545f102ffe737e09f9003f72d0402e4b075e6182ab8df36ea4a8a3de1e26c",
+    "unique_findings": 14,
+    "found_rule_ids": [
+     "AMASA-AUTH-004",
+     "AMASA-AUTH-007",
+     "AMASA-NETWORK-003",
+     "AMASA-NETWORK-013",
+     "AMASA-PLATFORM-014",
+     "AMASA-PRIVACY-002",
+     "AMASA-PRIVACY-007",
+     "AMASA-RESILIENCE-001",
+     "AMASA-RESILIENCE-002",
+     "AMASA-RESILIENCE-003",
+     "AMASA-RESILIENCE-005",
+     "AMASA-RESILIENCE-006",
+     "AMASA-RESILIENCE-008",
+     "AMASA-STORAGE-014"
+    ],
+    "mapped_detected": false,
+    "job_risk_score": 69.8,
+    "max_amasa_index": 82.3,
+    "scan_seconds": 1.75,
+    "engines": {
+     "jadx": {
+      "evaluated": 0,
+      "not_evaluated": 102
+     },
+     "apktool": {
+      "evaluated": 0,
+      "not_evaluated": 58
+     },
+     "androguard": {
+      "evaluated": 110,
+      "not_evaluated": 0
+     }
+    }
+   },
+   "secure": {
+    "file": "ghera-sample/WebViewAllowFileAccess-UnauthorizedFileAccess-Lean-secure.apk",
+    "size_bytes": 967926,
+    "sha256": "e997d66b222bce0b2004264cdbc708f998417a47994c67429303adc741290912",
+    "unique_findings": 14,
+    "found_rule_ids": [
+     "AMASA-AUTH-004",
+     "AMASA-AUTH-007",
+     "AMASA-NETWORK-003",
+     "AMASA-NETWORK-013",
+     "AMASA-PLATFORM-014",
+     "AMASA-PRIVACY-002",
+     "AMASA-PRIVACY-007",
+     "AMASA-RESILIENCE-001",
+     "AMASA-RESILIENCE-002",
+     "AMASA-RESILIENCE-003",
+     "AMASA-RESILIENCE-005",
+     "AMASA-RESILIENCE-006",
+     "AMASA-RESILIENCE-008",
+     "AMASA-STORAGE-014"
+    ],
+    "mapped_detected": false,
+    "job_risk_score": 69.8,
+    "max_amasa_index": 82.3,
+    "scan_seconds": 1.74,
+    "engines": {
+     "jadx": {
+      "evaluated": 0,
+      "not_evaluated": 102
+     },
+     "apktool": {
+      "evaluated": 0,
+      "not_evaluated": 58
+     },
+     "androguard": {
+      "evaluated": 110,
+      "not_evaluated": 0
+     }
+    }
+   },
+   "outcome": "FN",
+   "secure_outcome": "TN"
+  },
+  {
+   "benchmark": "Web/JavaScriptExecution-CodeInjection-Lean",
+   "expected_rule_ids": [
+    "AMASA-PLATFORM-008"
+   ],
+   "expected_rule_titles": [
+    "WebView JavaScript enabled for untrusted content"
+   ],
+   "benign": {
+    "file": "ghera-sample/JavaScriptExecution-CodeInjection-Lean-benign.apk",
+    "size_bytes": 968331,
+    "sha256": "e1dc2b355da327d314c48de2227659392c610bde9b758e775e873e0a5ab45109",
+    "unique_findings": 14,
+    "found_rule_ids": [
+     "AMASA-AUTH-004",
+     "AMASA-AUTH-007",
+     "AMASA-NETWORK-003",
+     "AMASA-NETWORK-013",
+     "AMASA-PLATFORM-014",
+     "AMASA-PRIVACY-002",
+     "AMASA-PRIVACY-007",
+     "AMASA-RESILIENCE-001",
+     "AMASA-RESILIENCE-002",
+     "AMASA-RESILIENCE-003",
+     "AMASA-RESILIENCE-005",
+     "AMASA-RESILIENCE-006",
+     "AMASA-RESILIENCE-008",
+     "AMASA-STORAGE-014"
+    ],
+    "mapped_detected": false,
+    "job_risk_score": 69.8,
+    "max_amasa_index": 82.3,
+    "scan_seconds": 1.75,
+    "engines": {
+     "jadx": {
+      "evaluated": 0,
+      "not_evaluated": 102
+     },
+     "apktool": {
+      "evaluated": 0,
+      "not_evaluated": 58
+     },
+     "androguard": {
+      "evaluated": 110,
+      "not_evaluated": 0
+     }
+    }
+   },
+   "secure": {
+    "file": "ghera-sample/JavaScriptExecution-CodeInjection-Lean-secure.apk",
+    "size_bytes": 969027,
+    "sha256": "53dd044a364b47414a3134b6d687991a78b6d46798bf583927d763f222d18116",
+    "unique_findings": 14,
+    "found_rule_ids": [
+     "AMASA-AUTH-004",
+     "AMASA-AUTH-007",
+     "AMASA-NETWORK-003",
+     "AMASA-NETWORK-013",
+     "AMASA-PLATFORM-014",
+     "AMASA-PRIVACY-002",
+     "AMASA-PRIVACY-007",
+     "AMASA-RESILIENCE-001",
+     "AMASA-RESILIENCE-002",
+     "AMASA-RESILIENCE-003",
+     "AMASA-RESILIENCE-005",
+     "AMASA-RESILIENCE-006",
+     "AMASA-RESILIENCE-008",
+     "AMASA-STORAGE-014"
+    ],
+    "mapped_detected": false,
+    "job_risk_score": 69.8,
+    "max_amasa_index": 82.3,
+    "scan_seconds": 1.78,
+    "engines": {
+     "jadx": {
+      "evaluated": 0,
+      "not_evaluated": 102
+     },
+     "apktool": {
+      "evaluated": 0,
+      "not_evaluated": 58
+     },
+     "androguard": {
+      "evaluated": 110,
+      "not_evaluated": 0
+     }
+    }
+   },
+   "outcome": "FN",
+   "secure_outcome": "TN"
+  },
+  {
+   "benchmark": "Storage/SQLlite-SQLInjection-Lean",
+   "expected_rule_ids": [
+    "AMASA-CODE-001"
+   ],
+   "expected_rule_titles": [
+    "SQL injection via string-concatenated queries"
+   ],
+   "benign": {
+    "file": "ghera-sample/SQLlite-SQLInjection-Lean-benign.apk",
+    "size_bytes": 970758,
+    "sha256": "96bc5a5776c4753e8107f2b4dd3f6c65052f7d3b24c7841bcd3f55bf1f00b82c",
+    "unique_findings": 16,
+    "found_rule_ids": [
+     "AMASA-AUTH-004",
+     "AMASA-AUTH-007",
+     "AMASA-NETWORK-003",
+     "AMASA-NETWORK-013",
+     "AMASA-PLATFORM-014",
+     "AMASA-PRIVACY-002",
+     "AMASA-PRIVACY-007",
+     "AMASA-RESILIENCE-001",
+     "AMASA-RESILIENCE-002",
+     "AMASA-RESILIENCE-003",
+     "AMASA-RESILIENCE-004",
+     "AMASA-RESILIENCE-005",
+     "AMASA-RESILIENCE-006",
+     "AMASA-RESILIENCE-008",
+     "AMASA-STORAGE-012",
+     "AMASA-STORAGE-014"
+    ],
+    "mapped_detected": false,
+    "job_risk_score": 70.3,
+    "max_amasa_index": 82.3,
+    "scan_seconds": 1.85,
+    "engines": {
+     "jadx": {
+      "evaluated": 0,
+      "not_evaluated": 102
+     },
+     "apktool": {
+      "evaluated": 0,
+      "not_evaluated": 58
+     },
+     "androguard": {
+      "evaluated": 110,
+      "not_evaluated": 0
+     }
+    }
+   },
+   "secure": {
+    "file": "ghera-sample/SQLlite-SQLInjection-Lean-secure.apk",
+    "size_bytes": 1040060,
+    "sha256": "7d725aef053443c28dea2e43777e8e0d2b2442a07522b3c4415e70f30ba70bed",
+    "unique_findings": 16,
+    "found_rule_ids": [
+     "AMASA-AUTH-004",
+     "AMASA-AUTH-007",
+     "AMASA-NETWORK-003",
+     "AMASA-NETWORK-013",
+     "AMASA-PLATFORM-014",
+     "AMASA-PRIVACY-002",
+     "AMASA-PRIVACY-007",
+     "AMASA-RESILIENCE-001",
+     "AMASA-RESILIENCE-002",
+     "AMASA-RESILIENCE-003",
+     "AMASA-RESILIENCE-004",
+     "AMASA-RESILIENCE-005",
+     "AMASA-RESILIENCE-006",
+     "AMASA-RESILIENCE-008",
+     "AMASA-STORAGE-012",
+     "AMASA-STORAGE-014"
+    ],
+    "mapped_detected": false,
+    "job_risk_score": 70.3,
+    "max_amasa_index": 82.3,
+    "scan_seconds": 2.01,
+    "engines": {
+     "jadx": {
+      "evaluated": 0,
+      "not_evaluated": 102
+     },
+     "apktool": {
+      "evaluated": 0,
+      "not_evaluated": 58
+     },
+     "androguard": {
+      "evaluated": 110,
+      "not_evaluated": 0
+     }
+    }
+   },
+   "outcome": "FN",
+   "secure_outcome": "TN"
+  },
+  {
+   "benchmark": "Storage/ExternalStorage-InformationLeak-Lean",
+   "expected_rule_ids": [
+    "AMASA-STORAGE-003"
+   ],
+   "expected_rule_titles": [
+    "Sensitive data written to external storage"
+   ],
+   "benign": {
+    "file": "ghera-sample/ExternalStorage-InformationLeak-Lean-benign.apk",
+    "size_bytes": 1697273,
+    "sha256": "a5ce4b18477867d0063fb6ef05ca3c0422842c202ba250f74d0229fa91a48a1e",
+    "unique_findings": 15,
+    "found_rule_ids": [
+     "AMASA-AUTH-004",
+     "AMASA-AUTH-007",
+     "AMASA-NETWORK-003",
+     "AMASA-NETWORK-013",
+     "AMASA-PLATFORM-014",
+     "AMASA-PRIVACY-002",
+     "AMASA-PRIVACY-007",
+     "AMASA-RESILIENCE-001",
+     "AMASA-RESILIENCE-002",
+     "AMASA-RESILIENCE-003",
+     "AMASA-RESILIENCE-004",
+     "AMASA-RESILIENCE-005",
+     "AMASA-RESILIENCE-006",
+     "AMASA-RESILIENCE-008",
+     "AMASA-STORAGE-014"
+    ],
+    "mapped_detected": false,
+    "job_risk_score": 69.7,
+    "max_amasa_index": 82.3,
+    "scan_seconds": 1.98,
+    "engines": {
+     "jadx": {
+      "evaluated": 0,
+      "not_evaluated": 102
+     },
+     "apktool": {
+      "evaluated": 0,
+      "not_evaluated": 58
+     },
+     "androguard": {
+      "evaluated": 110,
+      "not_evaluated": 0
+     }
+    }
+   },
+   "secure": {
+    "file": "ghera-sample/ExternalStorage-InformationLeak-Lean-secure.apk",
+    "size_bytes": 1588740,
+    "sha256": "441742744e8ca0d496b36ee1a6b081f4aa57134afd4c3424abad93fdf52e5983",
+    "unique_findings": 14,
+    "found_rule_ids": [
+     "AMASA-AUTH-004",
+     "AMASA-AUTH-007",
+     "AMASA-NETWORK-003",
+     "AMASA-NETWORK-013",
+     "AMASA-PLATFORM-014",
+     "AMASA-PRIVACY-002",
+     "AMASA-PRIVACY-007",
+     "AMASA-RESILIENCE-001",
+     "AMASA-RESILIENCE-002",
+     "AMASA-RESILIENCE-003",
+     "AMASA-RESILIENCE-005",
+     "AMASA-RESILIENCE-006",
+     "AMASA-RESILIENCE-008",
+     "AMASA-STORAGE-014"
+    ],
+    "mapped_detected": false,
+    "job_risk_score": 69.8,
+    "max_amasa_index": 82.3,
+    "scan_seconds": 1.77,
+    "engines": {
+     "jadx": {
+      "evaluated": 0,
+      "not_evaluated": 102
+     },
+     "apktool": {
+      "evaluated": 0,
+      "not_evaluated": 58
+     },
+     "androguard": {
+      "evaluated": 110,
+      "not_evaluated": 0
+     }
+    }
+   },
+   "outcome": "FN",
+   "secure_outcome": "TN"
+  },
+  {
+   "benchmark": "System/ClipboardUse-InformationExposure-Lean",
+   "expected_rule_ids": [
+    "AMASA-STORAGE-008"
+   ],
+   "expected_rule_titles": [
+    "Sensitive data exposed via clipboard"
+   ],
+   "benign": {
+    "file": "ghera-sample/ClipboardUse-InformationExposure-Lean-benign.apk",
+    "size_bytes": 1006577,
+    "sha256": "821eb8c3210c22ab33e07c1721ae19ffe051193944c5244c026f0741253a7ed0",
+    "unique_findings": 16,
+    "found_rule_ids": [
+     "AMASA-AUTH-004",
+     "AMASA-AUTH-007",
+     "AMASA-NETWORK-003",
+     "AMASA-NETWORK-013",
+     "AMASA-PLATFORM-014",
+     "AMASA-PRIVACY-002",
+     "AMASA-PRIVACY-007",
+     "AMASA-RESILIENCE-001",
+     "AMASA-RESILIENCE-002",
+     "AMASA-RESILIENCE-003",
+     "AMASA-RESILIENCE-004",
+     "AMASA-RESILIENCE-005",
+     "AMASA-RESILIENCE-006",
+     "AMASA-RESILIENCE-008",
+     "AMASA-STORAGE-008",
+     "AMASA-STORAGE-014"
+    ],
+    "mapped_detected": true,
+    "job_risk_score": 69.7,
+    "max_amasa_index": 82.3,
+    "scan_seconds": 1.89,
+    "engines": {
+     "jadx": {
+      "evaluated": 0,
+      "not_evaluated": 102
+     },
+     "apktool": {
+      "evaluated": 0,
+      "not_evaluated": 58
+     },
+     "androguard": {
+      "evaluated": 110,
+      "not_evaluated": 0
+     }
+    }
+   },
+   "secure": {
+    "file": "ghera-sample/ClipboardUse-InformationExposure-Lean-secure.apk",
+    "size_bytes": 967937,
+    "sha256": "f72ca61f4d8222f3357bd22c4bdfb150133355407dda98ed9a497b5ab054e697",
+    "unique_findings": 16,
+    "found_rule_ids": [
+     "AMASA-AUTH-004",
+     "AMASA-AUTH-007",
+     "AMASA-NETWORK-003",
+     "AMASA-NETWORK-013",
+     "AMASA-PLATFORM-014",
+     "AMASA-PRIVACY-002",
+     "AMASA-PRIVACY-007",
+     "AMASA-RESILIENCE-001",
+     "AMASA-RESILIENCE-002",
+     "AMASA-RESILIENCE-003",
+     "AMASA-RESILIENCE-004",
+     "AMASA-RESILIENCE-005",
+     "AMASA-RESILIENCE-006",
+     "AMASA-RESILIENCE-008",
+     "AMASA-STORAGE-008",
+     "AMASA-STORAGE-014"
+    ],
+    "mapped_detected": true,
+    "job_risk_score": 69.7,
+    "max_amasa_index": 82.3,
+    "scan_seconds": 1.88,
+    "engines": {
+     "jadx": {
+      "evaluated": 0,
+      "not_evaluated": 102
+     },
+     "apktool": {
+      "evaluated": 0,
+      "not_evaluated": 58
+     },
+     "androguard": {
+      "evaluated": 110,
+      "not_evaluated": 0
+     }
+    }
+   },
+   "outcome": "TP",
+   "secure_outcome": "FP"
+  },
+  {
+   "benchmark": "System/DynamicCodeLoading-CodeInjection-Lean",
+   "expected_rule_ids": [
+    "AMASA-CODE-005"
+   ],
+   "expected_rule_titles": [
+    "Dynamic code loading from untrusted locations"
+   ],
+   "benign": {
+    "file": "ghera-sample/DynamicCodeLoading-CodeInjection-Lean-benign.apk",
+    "size_bytes": 1083645,
+    "sha256": "18d8e4dcb8dfc13cdabea66d655d1c5bbd9bf1417ebfe6493e7495ccfc0698e0",
+    "unique_findings": 16,
+    "found_rule_ids": [
+     "AMASA-AUTH-004",
+     "AMASA-AUTH-007",
+     "AMASA-CODE-005",
+     "AMASA-NETWORK-003",
+     "AMASA-NETWORK-013",
+     "AMASA-PLATFORM-014",
+     "AMASA-PRIVACY-002",
+     "AMASA-PRIVACY-007",
+     "AMASA-RESILIENCE-001",
+     "AMASA-RESILIENCE-002",
+     "AMASA-RESILIENCE-003",
+     "AMASA-RESILIENCE-004",
+     "AMASA-RESILIENCE-005",
+     "AMASA-RESILIENCE-006",
+     "AMASA-RESILIENCE-008",
+     "AMASA-STORAGE-014"
+    ],
+    "mapped_detected": true,
+    "job_risk_score": 71.3,
+    "max_amasa_index": 82.3,
+    "scan_seconds": 2.0,
+    "engines": {
+     "jadx": {
+      "evaluated": 0,
+      "not_evaluated": 102
+     },
+     "apktool": {
+      "evaluated": 0,
+      "not_evaluated": 58
+     },
+     "androguard": {
+      "evaluated": 110,
+      "not_evaluated": 0
+     }
+    }
+   },
+   "secure": {
+    "file": "ghera-sample/DynamicCodeLoading-CodeInjection-Lean-secure.apk",
+    "size_bytes": 1085952,
+    "sha256": "d530e65d842d0e6a0125c516c496f63815b816919d3919419c121949f325995b",
+    "unique_findings": 16,
+    "found_rule_ids": [
+     "AMASA-AUTH-004",
+     "AMASA-AUTH-007",
+     "AMASA-CODE-005",
+     "AMASA-NETWORK-003",
+     "AMASA-NETWORK-013",
+     "AMASA-PLATFORM-014",
+     "AMASA-PRIVACY-002",
+     "AMASA-PRIVACY-007",
+     "AMASA-RESILIENCE-001",
+     "AMASA-RESILIENCE-002",
+     "AMASA-RESILIENCE-003",
+     "AMASA-RESILIENCE-004",
+     "AMASA-RESILIENCE-005",
+     "AMASA-RESILIENCE-006",
+     "AMASA-RESILIENCE-008",
+     "AMASA-STORAGE-014"
+    ],
+    "mapped_detected": true,
+    "job_risk_score": 71.3,
+    "max_amasa_index": 82.3,
+    "scan_seconds": 2.19,
+    "engines": {
+     "jadx": {
+      "evaluated": 0,
+      "not_evaluated": 102
+     },
+     "apktool": {
+      "evaluated": 0,
+      "not_evaluated": 58
+     },
+     "androguard": {
+      "evaluated": 110,
+      "not_evaluated": 0
+     }
+    }
+   },
+   "outcome": "TP",
+   "secure_outcome": "FP"
+  },
+  {
+   "benchmark": "ICC/UnprotectedBroadcastRecv-PrivEscalation-Lean",
+   "expected_rule_ids": [
+    "AMASA-PLATFORM-003"
+   ],
+   "expected_rule_titles": [
+    "Exported BroadcastReceiver without permission protection"
+   ],
+   "benign": {
+    "file": "ghera-sample/UnprotectedBroadcastRecv-PrivEscalation-Lean-benign.apk",
+    "size_bytes": 968817,
+    "sha256": "d9b0d0cafd430c8c6dab05a256fd27be7043f01c7c8c16289822883dadccb79e",
+    "unique_findings": 15,
+    "found_rule_ids": [
+     "AMASA-AUTH-004",
+     "AMASA-AUTH-007",
+     "AMASA-NETWORK-003",
+     "AMASA-NETWORK-013",
+     "AMASA-PLATFORM-014",
+     "AMASA-PRIVACY-002",
+     "AMASA-PRIVACY-007",
+     "AMASA-RESILIENCE-001",
+     "AMASA-RESILIENCE-002",
+     "AMASA-RESILIENCE-003",
+     "AMASA-RESILIENCE-004",
+     "AMASA-RESILIENCE-005",
+     "AMASA-RESILIENCE-006",
+     "AMASA-RESILIENCE-008",
+     "AMASA-STORAGE-014"
+    ],
+    "mapped_detected": false,
+    "job_risk_score": 69.7,
+    "max_amasa_index": 82.3,
+    "scan_seconds": 1.84,
+    "engines": {
+     "jadx": {
+      "evaluated": 0,
+      "not_evaluated": 102
+     },
+     "apktool": {
+      "evaluated": 0,
+      "not_evaluated": 58
+     },
+     "androguard": {
+      "evaluated": 110,
+      "not_evaluated": 0
+     }
+    }
+   },
+   "secure": {
+    "file": "ghera-sample/UnprotectedBroadcastRecv-PrivEscalation-Lean-secure.apk",
+    "size_bytes": 968920,
+    "sha256": "85c550851c3b0d67ab610c47a60b60ce4cd41f754336692d8461e7f917d41ea7",
+    "unique_findings": 15,
+    "found_rule_ids": [
+     "AMASA-AUTH-004",
+     "AMASA-AUTH-007",
+     "AMASA-NETWORK-003",
+     "AMASA-NETWORK-013",
+     "AMASA-PLATFORM-014",
+     "AMASA-PRIVACY-002",
+     "AMASA-PRIVACY-007",
+     "AMASA-RESILIENCE-001",
+     "AMASA-RESILIENCE-002",
+     "AMASA-RESILIENCE-003",
+     "AMASA-RESILIENCE-004",
+     "AMASA-RESILIENCE-005",
+     "AMASA-RESILIENCE-006",
+     "AMASA-RESILIENCE-008",
+     "AMASA-STORAGE-014"
+    ],
+    "mapped_detected": false,
+    "job_risk_score": 69.7,
+    "max_amasa_index": 82.3,
+    "scan_seconds": 1.82,
+    "engines": {
+     "jadx": {
+      "evaluated": 0,
+      "not_evaluated": 102
+     },
+     "apktool": {
+      "evaluated": 0,
+      "not_evaluated": 58
+     },
+     "androguard": {
+      "evaluated": 110,
+      "not_evaluated": 0
+     }
+    }
+   },
+   "outcome": "FN",
+   "secure_outcome": "TN"
+  }
+ ],
+ "metrics": {
+  "benchmarks": 14,
+  "tp": 4,
+  "fn": 10,
+  "fp": 4,
+  "tn": 10,
+  "recall_mapped": 0.286,
+  "precision_mapped": 0.5,
+  "specificity_mapped": 0.714,
+  "caveat": "Mapped-rule binary detection only, built-in engine slot; JADX/apktool NOT_EVALUATED locally. NOT overall AMASA accuracy/precision/recall."
+ }
+}
