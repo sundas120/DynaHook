@@ -41,6 +41,30 @@ tunnel and no bot-block** — the emulator runs on your own machine, like
 MobSF/Genymotion-style tooling (engine: Android Emulator; console, stream,
 control, hooks and evidence: ours).
 
+### Minimum requirements / emulator RAM + processors
+
+Setup ke doran (`./install.sh --with-emulator` ya pehli dafa
+`dynahook emulator`) tum se poocha jayega emulator ko kitni RAM aur kitne
+processors/cores dein hain. Choice `~/.dynahook/config.json` mein save ho
+jati hai aur har run par reuse hoti hai.
+
+| Cheez | Minimum | Recommended |
+|---|---|---|
+| Emulator RAM | **3 GB** (3072 MB) | 4 GB |
+| Emulator processors/cores | **2** | 4 |
+| Kali machine / VMware VM RAM | 5 GB | **8 GB** |
+| Kali machine / VMware VM processors | 3 cores | **4 cores** |
+| Disk free | 10 GB | 20 GB |
+
+VMware par Kali VM ko kam az kam **8 GB RAM + 4 processors** do taake
+emulator ko 3 GB + 2 cores mil sakein aur Kali bhi chalti rahe.
+
+```bash
+dynahook emulator --setup                 # RAM/cores dobara choose karo
+dynahook emulator --ram 4096 --cores 4    # 4 GB RAM, 4 cores (save ho jata hai)
+dynahook emulator --ram 4GB --cores 4     # GB mein bhi chalega
+```
+
 Useful variants:
 
 ```bash

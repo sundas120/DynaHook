@@ -244,10 +244,237 @@ def host_info():
     try: disk=shutil.disk_usage(str(Path.home())).free//(1024**3)
     except Exception: disk=0
     return {'virt':detect_virtualization(out,dmi),'cpu_flags':flags,'ram_mb':mem,'disk_free_gb':disk,
+            'cpu_cores':os.cpu_count() or 0,
             'kvm_exists':_exists('/dev/kvm'),'kvm_rw':_exists('/dev/kvm') and _access('/dev/kvm',os.R_OK|os.W_OK)}
 
-def emulator_command(emulator_bin, headless=False, software=False):
-    cmd=[emulator_bin,'-avd',AVD_NAME,'-no-boot-anim','-gpu','swiftshader_indirect','-noaudio','-memory','2048','-vm-heap-size','256']
+# --- emulator resources: user-chosen RAM / CPU cores ------------------------
+# Minimums (user requirement): emulator ko kam az kam 3 GB RAM + 2 cores.
+# Default bhi yehi hai; user setup prompt ya --ram/--cores se zyada de sakta
+# hai. Choice ~/.dynahook/config.json mein save hoti hai aur har run par
+# reuse hoti hai; `dynahook emulator --setup` dobara poochta hai.
+MIN_RAM_MB = 3072
+DEFAULT_RAM_MB = 3072
+MIN_CORES = 2
+DEFAULT_CORES = 2
+HOST_RESERVE_MB = 2048   # Kali/host ke liye kam az kam 2 GB chhoro
+HOST_RESERVE_CORES = 1   # host ke liye 1 core chhoro
+VMWARE_NOTE = ("VMware note: Kali VM ko kam az kam 8 GB RAM + 4 processors do "
+               "taake emulator ko 3 GB RAM + 2 cores mil sakein aur Kali bhi "
+               "chalti rahe (VM Settings > Memory / Processors, VM band karke).")
+
+def config_path(env=None, home=None):
+    env = os.environ if env is None else env
+    if env.get("DYNAHOOK_CONFIG"):
+        return Path(env["DYNAHOOK_CONFIG"]).expanduser()
+    home = Path.home() if home is None else Path(home)
+    return home / ".dynahook" / "config.json"
+
+def load_config(path=None):
+    """Saved emulator config dict ({} when missing/corrupt -- never raises)."""
+    p = Path(path) if path else config_path()
+    try:
+        data = json.loads(p.read_text())
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+def save_config(cfg, path=None):
+    p = Path(path) if path else config_path()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    merged = load_config(p)
+    merged.update(cfg)
+    p.write_text(json.dumps(merged, indent=2) + "\n")
+    return merged
+
+def parse_ram(value):
+    """RAM value -> MB int. Accepts 4096 / '4096' / '4096MB' (MB) and
+    4 / '4' / '4GB' / '3.5GB' / '4g' (GB; plain numbers <= 64 are GB)."""
+    if isinstance(value, (int, float)):
+        num, unit = float(value), ""
+    else:
+        m = re.fullmatch(r"\s*([0-9]+(?:\.[0-9]+)?)\s*(mb|m|gb|g)?\s*",
+                         str(value).strip().lower())
+        if not m:
+            raise ValueError(f"RAM samajh nahi aaya: {value!r} "
+                             "(misal: --ram 4096, --ram 4GB, --ram 4)")
+        num, unit = float(m.group(1)), m.group(2) or ""
+    if unit in ("gb", "g") or (not unit and num <= 64):
+        return int(round(num * 1024))
+    return int(round(num))
+
+def parse_cores(value):
+    try:
+        cores = int(str(value).strip())
+    except (TypeError, ValueError):
+        raise ValueError(f"cores samajh nahi aaye: {value!r} (misal: --cores 4)")
+    return cores
+
+def resource_limits(host=None):
+    """(max_ram_mb, max_cores) the user may allocate on this host."""
+    host = host_info() if host is None else host
+    host_ram = host.get("ram_mb") or 0
+    host_cores = host.get("cpu_cores") or os.cpu_count() or MIN_CORES
+    max_ram = max(MIN_RAM_MB, host_ram - HOST_RESERVE_MB) if host_ram else 16384
+    max_cores = max(MIN_CORES, host_cores - HOST_RESERVE_CORES)
+    return max_ram, max_cores
+
+def validate_resources(ram_mb, cores, host=None):
+    """Clamp-check against minimums/maximums; returns (ram_mb, cores,
+    warnings). Below-minimum is raised to the minimum with a warning --
+    emulator kabhi 3 GB / 2 cores se kam par nahi chalega."""
+    max_ram, max_cores = resource_limits(host)
+    warnings = []
+    if ram_mb < MIN_RAM_MB:
+        warnings.append(f"RAM {ram_mb} MB minimum {MIN_RAM_MB} MB (3 GB) se "
+                        f"kam hai; {MIN_RAM_MB} MB set kar diya.")
+        ram_mb = MIN_RAM_MB
+    if ram_mb > max_ram:
+        warnings.append(f"RAM {ram_mb} MB host ki had {max_ram} MB se zyada "
+                        f"hai (host ke liye {HOST_RESERVE_MB} MB reserve); "
+                        f"{max_ram} MB set kar diya.")
+        ram_mb = max_ram
+    if cores < MIN_CORES:
+        warnings.append(f"cores {cores} minimum {MIN_CORES} se kam hain; "
+                        f"{MIN_CORES} set kar diye.")
+        cores = MIN_CORES
+    if cores > max_cores:
+        warnings.append(f"cores {cores} host ki had {max_cores} se zyada "
+                        f"hain (host ke liye {HOST_RESERVE_CORES} core "
+                        f"reserve); {max_cores} set kar diye.")
+        cores = max_cores
+    return ram_mb, cores, warnings
+
+def _prompt_resources(host, current_ram, current_cores, input_fn, print_fn):
+    max_ram, max_cores = resource_limits(host)
+    host_ram = host.get("ram_mb") or 0
+    host_cores = host.get("cpu_cores") or os.cpu_count() or "?"
+    print_fn("\n=== DynaHook Emulator Setup / emulator resources ===")
+    print_fn(f"Host (Kali machine/VM): RAM {host_ram} MB "
+             f"({host_ram / 1024:.1f} GB), processors/cores {host_cores}")
+    print_fn(VMWARE_NOTE)
+    print_fn(f"Emulator minimum: {MIN_RAM_MB} MB (3 GB) RAM, {MIN_CORES} cores. "
+             "Zyada doge to emulator tez chalega.")
+    while True:
+        raw = input_fn(f"Emulator RAM kitni dein? GB mein "
+                       f"[{current_ram // 1024}] (min 3, max {max_ram // 1024}): ").strip()
+        if not raw:
+            ram_mb = current_ram
+            break
+        try:
+            ram_mb = parse_ram(raw)
+        except ValueError as e:
+            print_fn(str(e)); continue
+        if ram_mb < MIN_RAM_MB:
+            print_fn(f"Minimum 3 GB lazmi hai; {raw} kam hai, dobara batao.")
+            continue
+        if ram_mb > max_ram:
+            print_fn(f"Host par itni RAM nahi; max {max_ram} MB "
+                     f"({max_ram // 1024} GB) de sakte ho.")
+            continue
+        break
+    while True:
+        raw = input_fn(f"Emulator processors/cores kitne dein? "
+                       f"[{current_cores}] (min {MIN_CORES}, max {max_cores}): ").strip()
+        if not raw:
+            cores = current_cores
+            break
+        try:
+            cores = parse_cores(raw)
+        except ValueError as e:
+            print_fn(str(e)); continue
+        if cores < MIN_CORES:
+            print_fn(f"Minimum {MIN_CORES} cores lazmi hain, dobara batao.")
+            continue
+        if cores > max_cores:
+            print_fn(f"Host par itne cores nahi; max {max_cores} de sakte ho.")
+            continue
+        break
+    print_fn(f"Set ho gaya: emulator RAM {ram_mb} MB ({ram_mb / 1024:.1f} GB), "
+             f"cores {cores}. Ye save ho gaya hai; badalna ho to: "
+             "dynahook emulator --setup  ya  --ram 4096 --cores 4")
+    return ram_mb, cores
+
+def resolve_resources(ram=None, cores=None, setup=False, host=None,
+                      interactive=None, input_fn=None, print_fn=print,
+                      path=None):
+    """Decide emulator RAM/cores: flags > saved config > setup prompt
+    (first run, TTY only) > defaults. Persists the choice to
+    ~/.dynahook/config.json. Returns {"ram_mb", "cores", "source"}."""
+    host = host_info() if host is None else host
+    saved = load_config(path)
+    saved_ram = saved.get("emulator_ram_mb")
+    saved_cores = saved.get("emulator_cores")
+    have_saved = isinstance(saved_ram, int) and isinstance(saved_cores, int)
+    if interactive is None:
+        interactive = bool(sys.stdin.isatty() and sys.stdout.isatty())
+    if ram is not None or cores is not None:
+        ram_mb = parse_ram(ram) if ram is not None else (
+            saved_ram if have_saved else DEFAULT_RAM_MB)
+        n_cores = parse_cores(cores) if cores is not None else (
+            saved_cores if have_saved else DEFAULT_CORES)
+        source = "flags"
+    elif setup or (not have_saved and interactive):
+        ram_mb, n_cores = _prompt_resources(
+            host,
+            saved_ram if have_saved else DEFAULT_RAM_MB,
+            saved_cores if have_saved else DEFAULT_CORES,
+            input_fn or input, print_fn)
+        source = "setup"
+    elif have_saved:
+        ram_mb, n_cores, source = saved_ram, saved_cores, "config"
+    else:
+        ram_mb, n_cores, source = DEFAULT_RAM_MB, DEFAULT_CORES, "default"
+        print_fn(f"Emulator resources: RAM {ram_mb} MB (3 GB), cores "
+                 f"{n_cores} (minimum/default). Badalna ho to: "
+                 "dynahook emulator --setup ya --ram 4096 --cores 4")
+    ram_mb, n_cores, warnings = validate_resources(ram_mb, n_cores, host)
+    for w in warnings:
+        print_fn(f"WARNING: {w}")
+    if source != "config" or (ram_mb, n_cores) != (saved_ram, saved_cores):
+        save_config({"emulator_ram_mb": ram_mb, "emulator_cores": n_cores}, path)
+    return {"ram_mb": ram_mb, "cores": n_cores, "source": source}
+
+def avd_config_path(env=None, home=None):
+    """Path of Pixel_5_API30.avd/config.ini (via the .ini path= pointer)."""
+    ini = _avd_ini(env, home)
+    try:
+        for line in ini.read_text().splitlines():
+            if line.startswith("path="):
+                return Path(line[5:].strip()).expanduser() / "config.ini"
+    except Exception:
+        pass
+    return ini.with_suffix(".avd") / "config.ini"
+
+def apply_avd_config(ram_mb, cores, env=None, home=None):
+    """Write hw.ramSize / hw.cpu.ncore into the AVD config.ini (preserving
+    other keys). Returns the config.ini path, or None if the AVD does not
+    exist yet (emulator -memory/-cores flags still apply at boot)."""
+    cfg = avd_config_path(env, home)
+    if not cfg.parent.exists():
+        return None
+    updates = {"hw.ramSize": str(ram_mb), "hw.cpu.ncore": str(cores),
+               "vm.heapSize": "512" if ram_mb >= 4096 else "256"}
+    lines, seen = [], set()
+    if cfg.exists():
+        for line in cfg.read_text(errors="ignore").splitlines():
+            key = line.split("=", 1)[0].strip() if "=" in line else ""
+            if key in updates:
+                lines.append(f"{key}={updates[key]}")
+                seen.add(key)
+            else:
+                lines.append(line)
+    for key, val in updates.items():
+        if key not in seen:
+            lines.append(f"{key}={val}")
+    cfg.write_text("\n".join(lines) + "\n")
+    return cfg
+
+def emulator_command(emulator_bin, headless=False, software=False,
+                     ram_mb=DEFAULT_RAM_MB, cores=DEFAULT_CORES):
+    ram_mb = max(MIN_RAM_MB, int(ram_mb))
+    cores = max(MIN_CORES, int(cores))
+    heap = '512' if ram_mb >= 4096 else '256'
+    cmd=[emulator_bin,'-avd',AVD_NAME,'-no-boot-anim','-gpu','swiftshader_indirect','-noaudio','-memory',str(ram_mb),'-cores',str(cores),'-vm-heap-size',heap]
     if software: cmd += ['-accel','off']
     if headless: cmd.append('-no-window')
     return cmd
@@ -272,7 +499,28 @@ def emulator_doctor(sdk=None, host=None):
         (VMWARE_FIX if is_vmware else "Enable VT-x/AMD-V in BIOS, sudo modprobe kvm_intel/kvm_amd, sudo usermod -aG kvm $USER, re-login; or --software"))
     flags=host.get("cpu_flags") or set()
     add("cpu-vmx-svm", bool(flags & {"vmx","svm"}), VMWARE_FIX if is_vmware else "No vmx/svm flag: enable virtualization in BIOS/VM settings; or --software")
-    add("ram", (host.get("ram_mb") or 0) >= 4096, "VMware Memory >= 8 GB recommended (minimum 4 GB); AVD uses 2048 MB")
+    host_ram = host.get("ram_mb") or 0
+    host_cores = host.get("cpu_cores") or 0
+    saved = load_config()
+    alloc_ram = saved.get("emulator_ram_mb") or DEFAULT_RAM_MB
+    alloc_cores = saved.get("emulator_cores") or DEFAULT_CORES
+    add("ram", host_ram >= MIN_RAM_MB + HOST_RESERVE_MB,
+        f"Host RAM {host_ram} MB kam hai: emulator ko minimum {MIN_RAM_MB} MB "
+        f"(3 GB) + Kali ko {HOST_RESERVE_MB} MB chahiye. "
+        + ("VMware: VM band karo > Settings > Memory >= 8 GB (8192 MB) do, "
+           "phir VM start karo. " if is_vmware else
+           "Machine/VM ki RAM badhao (kam az kam 8 GB recommended). ")
+        + "Phir: dynahook emulator --setup")
+    checks[-1]["detail"] = (f"host {host_ram} MB, emulator {alloc_ram} MB")
+    add("cpu-cores", host_cores >= MIN_CORES + HOST_RESERVE_CORES,
+        f"Host processors/cores {host_cores} kam hain: emulator ko minimum "
+        f"{MIN_CORES} cores + host ko {HOST_RESERVE_CORES} chahiye. "
+        + ("VMware: VM band karo > Settings > Processors >= 4 cores do, "
+           "phir VM start karo. " if is_vmware else
+           "Machine/VM ke processors badhao (kam az kam 4 recommended). ")
+        + "Phir: dynahook emulator --setup")
+    checks[-1]["detail"] = (f"host {host_cores} cores, "
+                            f"emulator {alloc_cores} cores")
     add("disk", (host.get("disk_free_gb") or 0) >= 10, "Free >=10 GB disk for SDK/system image/AVD")
     add("adb", sdk.get("adb"),
         f"Run {INSTALL_FIX} (installs platform-tools), or put adb on PATH")
@@ -402,7 +650,8 @@ def _wait_boot_completed(adb, proc=None, timeout=300):
         "dynahook emulator --doctor")
 
 
-def boot_emulator(headless=False, sdk=None, timeout=600, software=None):
+def boot_emulator(headless=False, sdk=None, timeout=600, software=None,
+                  ram_mb=DEFAULT_RAM_MB, cores=DEFAULT_CORES):
     """Boot Pixel_5_API30 (skipped if a device is already online), wait for
     sys.boot_completed, then ``adb root`` + ``setenforce 0`` (lab only).
     Returns {"already_running": bool, "pid": int|None}."""
@@ -411,7 +660,9 @@ def boot_emulator(headless=False, sdk=None, timeout=600, software=None):
     proc = None
     already = _device_online(adb)
     if already:
-        print("Android device/emulator already online; skipping boot.")
+        print("Android device/emulator already online; skipping boot. "
+              f"(RAM {ram_mb} MB / cores {cores} naye boot par apply honge; "
+              "abhi apply karna ho to emulator band karke dobara chalao.)")
     else:
         if not sdk.get("emulator"):
             raise EmulatorError(
@@ -421,8 +672,13 @@ def boot_emulator(headless=False, sdk=None, timeout=600, software=None):
             software = not host_info().get("kvm_rw")
         if software:
             print("WARNING: no KVM acceleration; SOFTWARE emulation (-accel off). Boot may take 5-15 min and UI will be slow. Fix: docs/VMWARE_KALI.md")
-        cmd = emulator_command(sdk["emulator"], headless=headless, software=software)
-        print(f"Booting {AVD_NAME} (Pixel 5, Android 11/API 30"
+        cfg = apply_avd_config(ram_mb, cores)
+        if cfg:
+            print(f"AVD config set: hw.ramSize={ram_mb} hw.cpu.ncore={cores} ({cfg})")
+        cmd = emulator_command(sdk["emulator"], headless=headless,
+                               software=software, ram_mb=ram_mb, cores=cores)
+        print(f"Booting {AVD_NAME} (Pixel 5, Android 11/API 30, "
+              f"RAM {ram_mb} MB, cores {cores}"
               f"{', headless' if headless else ''})...")
         log = open("/tmp/dynahook-emulator.log", "ab")
         # Detached session: Ctrl-C on the console must not kill the phone;
@@ -588,10 +844,22 @@ def _export_sdk_env(sdk):
 
 
 def run_console(apk=None, pkg=None, port=8765, headless=False, auto=False,
-                doctor_only=False, software=False):
-    """The one command: doctor gate -> ensure AVD -> boot -> install/inject
-    -> serve the device-session console on http://127.0.0.1:<port>.
-    Returns a process exit code."""
+                doctor_only=False, software=False, ram=None, cores=None,
+                setup=False):
+    """The one command: resources setup -> doctor gate -> ensure AVD ->
+    boot -> install/inject -> serve the device-session console on
+    http://127.0.0.1:<port>. Returns a process exit code."""
+    try:
+        resources = resolve_resources(
+            ram=ram, cores=cores, setup=setup,
+            interactive=False if (doctor_only and not setup) else None)
+    except ValueError as e:
+        print(f"ERROR: {e}")
+        return 2
+    ram_mb, n_cores = resources["ram_mb"], resources["cores"]
+    print(f"Emulator resources: RAM {ram_mb} MB ({ram_mb / 1024:.1f} GB), "
+          f"cores {n_cores} (source: {resources['source']}, "
+          f"config: {config_path()})")
     checks = emulator_doctor()
     _print_checks(checks)
     if doctor_only:
@@ -631,7 +899,8 @@ def run_console(apk=None, pkg=None, port=8765, headless=False, auto=False,
     if not boot_error:
         try:
             boot_emulator(headless=headless, sdk=sdk,
-                          software=True if software else None)
+                          software=True if software else None,
+                          ram_mb=ram_mb, cores=n_cores)
         except EmulatorError as e:
             boot_error = str(e)
             print(f"ERROR: {e}\nConsole offline banner ke sath start ho raha hai "
@@ -662,6 +931,8 @@ def run_console(apk=None, pkg=None, port=8765, headless=False, auto=False,
     # DYNAHOOK_PKG / DYNAHOOK_SESSION_PORT at import time.
     _export_sdk_env(sdk)
     os.environ["DYNAHOOK_BOOT_ERROR"] = boot_error
+    os.environ["DYNAHOOK_EMULATOR_RAM_MB"] = str(ram_mb)
+    os.environ["DYNAHOOK_EMULATOR_CORES"] = str(n_cores)
     os.environ["DYNAHOOK_LOCAL"] = "1"
     os.environ["DYNAHOOK_SESSION_PORT"] = str(port)
     os.environ["DYNAHOOK_PORT"] = str(port)

@@ -651,6 +651,10 @@ def session_info() -> dict:
                 "device_error": dev["error"], "adb_path": adb_path(),
                 "adb_found": bool(adb_path()),
                 "boot_error": os.environ.get("DYNAHOOK_BOOT_ERROR", ""),
+                "emulator_ram_mb": int(os.environ.get(
+                    "DYNAHOOK_EMULATOR_RAM_MB", "3072") or 3072),
+                "emulator_cores": int(os.environ.get(
+                    "DYNAHOOK_EMULATOR_CORES", "2") or 2),
                 "screen": screen,
                 "last_frame_bytes": _state["last_frame_bytes"],
                 "last_frame_at": _state["last_frame_at"],
@@ -911,6 +915,9 @@ async function pollSession(){
   document.getElementById('info').innerHTML=
    '<b>Device</b><span>'+esc(s.device)+' · '+esc(s.android)+'</span>'+
    '<b>Resolution</b><span>'+esc(s.resolution)+'</span>'+
+   '<b>Emulator RAM / cores</b><span>'+esc(s.emulator_ram_mb||3072)+' MB ('+
+     ((s.emulator_ram_mb||3072)/1024).toFixed(1)+' GB) · '+
+     esc(s.emulator_cores||2)+' cores (badalna ho: dynahook emulator --setup)</span>'+
    '<b>Package</b><span>'+esc(s.pkg)+'</span>'+
    '<b>PID</b><span>'+esc(s.pid||'-')+'</span>'+
    '<b>Device state</b><span><span class="pill '+(s.device_online?'ok':'bad')+'">'+

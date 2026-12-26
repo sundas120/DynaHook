@@ -28,7 +28,7 @@ def test_doctor_vmware_no_kvm_gives_vmware_fix(monkeypatch):
 def test_emulator_command_software():
     cmd = emulator.emulator_command("/sdk/emulator", headless=True, software=True)
     assert "-accel" in cmd and "off" in cmd
-    assert "swiftshader_indirect" in cmd and "2048" in cmd and "256" in cmd
+    assert "swiftshader_indirect" in cmd and "3072" in cmd and "256" in cmd  # min 3 GB RAM
     assert "-no-window" in cmd
     cmd2 = emulator.emulator_command("/sdk/emulator")
     assert "-accel" not in cmd2

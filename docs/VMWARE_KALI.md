@@ -44,9 +44,40 @@ dynahook emulator --software --apk app.apk
 ```
 
 Ye `-accel off -gpu swiftshader_indirect` ke sath software emulation hai:
-boot 5–15 minute lag sakta hai, UI slow hoga, lekin chalega. AVD RAM
-2048 MB aur heap 256 MB rakha hai taake VM par bojh kam ho. KVM na ho to
+boot 5–15 minute lag sakta hai, UI slow hoga, lekin chalega. KVM na ho to
 `dynahook emulator` khud bhi software mode par chala jata hai, hard fail nahi karta.
+
+## 3b. Emulator RAM / processors setup (minimum 3 GB + 2 cores)
+
+Setup ke doran (`./install.sh --with-emulator` ya pehli dafa
+`dynahook emulator`) host ki RAM/cores dikha kar poocha jata hai emulator
+ko kitni RAM aur kitne processors dein. Choice
+`~/.dynahook/config.json` mein save hoti hai, AVD `config.ini` mein
+`hw.ramSize` / `hw.cpu.ncore` set hota hai, aur boot par
+`-memory` / `-cores` flags lagte hain. Console ke Session status panel
+mein allocated RAM/cores dikhte hain.
+
+| Cheez | Minimum | Recommended |
+|---|---|---|
+| Emulator RAM | **3 GB** (3072 MB) | 4 GB |
+| Emulator processors/cores | **2** | 4 |
+| Kali VMware VM RAM | 5 GB | **8 GB** |
+| Kali VMware VM processors | 3 cores | **4 cores** |
+
+VM ko kam az kam **8 GB RAM + 4 processors** do taake emulator ko
+3 GB + 2 cores mil sakein. Doctor (`dynahook emulator --doctor`) host
+RAM/cores check karke exact fix batata hai agar kam hon.
+
+```bash
+dynahook emulator --setup                 # RAM/cores dobara choose karo
+dynahook emulator --ram 4096 --cores 4    # MB mein
+dynahook emulator --ram 4GB --cores 4     # GB mein bhi chalega
+```
+
+3 GB / 2 cores se kam doge to minimum set ho jayega warning ke sath;
+host se zyada doge to host ke liye 2 GB / 1 core reserve karke had lag
+jayegi. Emulator pehle se chal raha ho to nayi RAM/cores aglay boot par
+apply honge.
 
 ## 4. Common errors aur fix
 

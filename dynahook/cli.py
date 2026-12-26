@@ -133,7 +133,10 @@ def cmd_emulator(args):
     from .emulator import run_console
     return run_console(apk=args.apk, pkg=args.pkg, port=args.port,
                        headless=args.headless, auto=args.auto,
-                       doctor_only=args.doctor, software=getattr(args,"software",False))
+                       doctor_only=args.doctor, software=getattr(args,"software",False),
+                       ram=getattr(args, "ram", None),
+                       cores=getattr(args, "cores", None),
+                       setup=getattr(args, "setup", False))
 
 def cmd_serve(args):
     from .web import serve
@@ -230,6 +233,15 @@ def main(argv=None):
     em.add_argument("--software", action="store_true", help="software emulation -accel off (VMware without nested virt; slow)")
     em.add_argument("--doctor", action="store_true",
                     help="print emulator setup checks only, then exit")
+    em.add_argument("--ram", default=None,
+                    help="emulator RAM: 4096 / 4096MB / 4GB / 4 "
+                         "(minimum 3 GB, saved to ~/.dynahook/config.json)")
+    em.add_argument("--cores", default=None,
+                    help="emulator CPU cores (minimum 2, saved to "
+                         "~/.dynahook/config.json)")
+    em.add_argument("--setup", action="store_true",
+                    help="RAM/cores setup prompt dobara chalao "
+                         "(host RAM/cores dikha kar poochta hai)")
     em.set_defaults(fn=cmd_emulator)
     mn = sub.add_parser("manual", help="manual exploration control")
     mn.add_argument("action", choices=["tap", "swipe", "text", "key",

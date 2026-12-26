@@ -167,6 +167,23 @@ if [ "$WITH_EMULATOR" = "1" ]; then
     echo "Creating AVD $AVD_NAME (pixel_5, Android 11/API 30)..."
     echo no | "$AVD_MANAGER" create avd -n "$AVD_NAME" -k "$SYSTEM_IMAGE" -d pixel_5 --force
   fi
+  # Emulator resources: user khud choose kare RAM/cores (minimum 3 GB / 2).
+  # Host RAM/cores dikha kar poochta hai; choice ~/.dynahook/config.json
+  # mein save hoti hai aur AVD config.ini (hw.ramSize/hw.cpu.ncore) set
+  # ho jata hai. Non-interactive install par defaults (3 GB / 2 cores).
+  echo
+  echo "Emulator resources setup (minimum: 3 GB RAM, 2 processors/cores)"
+  echo "VMware note: Kali VM ko kam az kam 8 GB RAM + 4 processors do taake"
+  echo "emulator ko 3 GB RAM + 2 cores mil sakein (VM Settings, VM band karke)."
+  if [ -t 0 ] && [ -t 1 ]; then
+    "$PROJECT_DIR/.venv/bin/python" -c \
+      "from dynahook.emulator import resolve_resources, apply_avd_config; r = resolve_resources(setup=True); apply_avd_config(r['ram_mb'], r['cores'])" \
+      || echo "NOTE: resources setup skip ho gaya; pehli dafa dynahook emulator chalane par poocha jayega."
+  else
+    "$PROJECT_DIR/.venv/bin/python" -c \
+      "from dynahook.emulator import resolve_resources, apply_avd_config; r = resolve_resources(interactive=False); apply_avd_config(r['ram_mb'], r['cores']); print('Emulator resources (default): RAM', r['ram_mb'], 'MB, cores', r['cores'], '- badalna ho to: dynahook emulator --setup')" \
+      || echo "NOTE: resources default set nahi huay; dynahook emulator --setup chalao."
+  fi
   # KVM group + udev + nested virtualization (VMware Kali)
   if command -v systemd-detect-virt >/dev/null 2>&1; then echo "Virtualization: $(systemd-detect-virt || true)"; fi
   if [ "$(systemd-detect-virt 2>/dev/null || true)" = "vmware" ]; then

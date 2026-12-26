@@ -18,9 +18,9 @@ FULL_SDK = {"root": "/sdk", "adb": "/sdk/platform-tools/adb",
             "avdmanager": "/sdk/cmdline-tools/latest/bin/avdmanager"}
 EMPTY_SDK = {"root": None, "adb": None, "emulator": None,
              "sdkmanager": None, "avdmanager": None}
-CHECK_NAMES = {"virtualization", "kvm", "cpu-vmx-svm", "ram", "disk", "adb", "emulator", "sdkmanager", "avdmanager",
+CHECK_NAMES = {"virtualization", "kvm", "cpu-vmx-svm", "ram", "cpu-cores", "disk", "adb", "emulator", "sdkmanager", "avdmanager",
                "system-image", "avd", "java"}
-GOOD_HOST = {"virt": "vmware", "cpu_flags": {"vmx"}, "ram_mb": 8192, "disk_free_gb": 50, "kvm_exists": True, "kvm_rw": True}
+GOOD_HOST = {"virt": "vmware", "cpu_flags": {"vmx"}, "ram_mb": 8192, "cpu_cores": 4, "disk_free_gb": 50, "kvm_exists": True, "kvm_rw": True}
 
 
 # --- pure helpers -----------------------------------------------------------
@@ -194,7 +194,8 @@ def test_cli_emulator_dispatch(monkeypatch):
                    "--headless", "--auto"])
     assert rc == 7
     assert seen == {"apk": "app.apk", "pkg": "", "port": 9999,
-                    "headless": True, "auto": True, "doctor_only": False, "software": False}
+                    "headless": True, "auto": True, "doctor_only": False, "software": False,
+                    "ram": None, "cores": None, "setup": False}
     rc = cli.main(["emulator", "--doctor", "--window"])
     assert rc == 7
     assert seen["doctor_only"] is True and seen["headless"] is False
