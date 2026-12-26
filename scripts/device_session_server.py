@@ -29,11 +29,14 @@ import io
 import json
 import os
 import re
+import shutil
 import struct
 import subprocess
 import threading
 import time
 import urllib.request
+import zlib
+from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PORT = int(os.environ.get("DYNAHOOK_SESSION_PORT", "8765"))
@@ -169,9 +172,66 @@ def log_event(msg: str) -> None:
         _state["log"] = _state["log"][-200:]
 
 
+def _adb_candidate_paths(env=None, home=None):
+    env = os.environ if env is None else env
+    home = Path.home() if home is None else Path(home)
+    roots = []
+    for var in ("ANDROID_HOME", "ANDROID_SDK_ROOT"):
+        if env.get(var):
+            roots.append(Path(env[var]).expanduser())
+    roots += [home / "Android" / "Sdk", Path("/opt/android-sdk"),
+              Path(__file__).resolve().parent.parent / "android-sdk",
+              home / "workspace" / "android-sdk"]
+    seen, out = set(), []
+    for r in roots:
+        c = r / "platform-tools" / "adb"
+        if str(c) not in seen:
+            seen.add(str(c)); out.append(c)
+    return out
+
+
+def resolve_adb(env=None, home=None, which=None, exists=None):
+    """Find adb even when the server subprocess PATH lacks platform-tools.
+
+    Order: $DYNAHOOK_ADB, PATH, $ANDROID_HOME/$ANDROID_SDK_ROOT,
+    ~/Android/Sdk, /opt/android-sdk, <repo>/android-sdk,
+    ~/workspace/android-sdk. Returns str path or None (never a guess)."""
+    env = os.environ if env is None else env
+    which = shutil.which if which is None else which
+    exists = os.path.exists if exists is None else exists
+    explicit = env.get("DYNAHOOK_ADB")
+    if explicit and exists(str(Path(explicit).expanduser())):
+        return str(Path(explicit).expanduser())
+    found = which("adb")
+    if found:
+        return found
+    for cand in _adb_candidate_paths(env, home):
+        if exists(str(cand)):
+            return str(cand)
+    return None
+
+
+_adb_cache = {"path": None, "ts": 0.0}
+
+
+def adb_path(refresh: bool = False):
+    now = time.time()
+    if refresh or now - _adb_cache["ts"] > 10:
+        _adb_cache.update(path=resolve_adb(), ts=now)
+    return _adb_cache["path"]
+
+
+ADB_NOT_FOUND = ("adb not found (PATH, $ANDROID_HOME, ~/Android/Sdk, "
+                 "/opt/android-sdk checked) — fix: ./install.sh "
+                 "--with-emulator, phir dynahook emulator --doctor chalao")
+
+
 def adb(*args: str, timeout: int = 60) -> tuple[int, str]:
+    path = adb_path()
+    if not path:
+        return 1, ADB_NOT_FOUND
     try:
-        p = subprocess.run(["adb", *args], capture_output=True, text=True,
+        p = subprocess.run([path, *args], capture_output=True, text=True,
                            timeout=timeout)
         return p.returncode, (p.stdout + p.stderr).strip()
     except Exception as e:  # device offline etc: honest error, never crash
@@ -320,8 +380,12 @@ def _capture_frame() -> dict:
     """One screencap -> validated, downscaled frame. Caller holds the lock."""
     now = time.time()
     _screen_cache.update(attempt_ts=now)
+    path = adb_path()
+    if not path:
+        _record_frame_error(ADB_NOT_FOUND)
+        return _frame_snapshot()
     try:
-        p = subprocess.run(["adb", "exec-out", "screencap", "-p"],
+        p = subprocess.run([path, "exec-out", "screencap", "-p"],
                            capture_output=True, timeout=20)
     except Exception as e:  # adb missing / timeout: honest error, no crash
         _record_frame_error(f"screencap failed: {e}")
@@ -388,6 +452,59 @@ def screen_jpeg() -> bytes:
     """Downscaled JPEG frame bytes, or b"" when only PNG is available."""
     frame = get_frame()
     return frame["data"] if frame["format"] == "jpeg" else b""
+
+
+_placeholder_cache = b""
+
+
+def offline_placeholder_png() -> bytes:
+    """Stdlib PNG shown when emulator offline: phone never black/broken.
+
+    Pillow (if present) draws the text; otherwise a navy panel with light
+    bars is generated with zlib/struct only. Text: Emulator offline -
+    doctor chalao."""
+    global _placeholder_cache
+    if _placeholder_cache:
+        return _placeholder_cache
+    w, h = 540, 1170
+    image_mod = _load_pil_image()
+    if image_mod is not None:
+        try:
+            from PIL import ImageDraw
+            img = image_mod.new("RGB", (w, h), (10, 22, 38))
+            d = ImageDraw.Draw(img)
+            lines = ["Emulator offline", "", "Mobile screen load",
+                     "nahi ho rahi.", "", "Fix:", "dynahook emulator",
+                     "--doctor chalao,", "phir dynahook emulator",
+                     "--apk app.apk", "", "VMware: VT-x tick +",
+                     "Memory 8 GB"]
+            y = 180
+            for line in lines:
+                d.text((40, y), line, fill=(219, 231, 243))
+                y += 42
+            out = io.BytesIO(); img.save(out, format="PNG")
+            _placeholder_cache = out.getvalue()
+            return _placeholder_cache
+        except Exception:
+            pass
+    def chunk(kind, data):
+        return (struct.pack(">I", len(data)) + kind + data
+                + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF))
+    rows = []
+    for y in range(h):
+        # navy bg, teal header band, light "text" bars in middle
+        if y < 140:
+            px = b"\x2f\x6b\x4f"
+        elif 300 < y < 900 and (y // 42) % 2 == 0 and 60 < (y % 400) < 380:
+            px = b"\xdb\xe7\xf3"
+        else:
+            px = b"\x0a\x16\x26"
+        rows.append(b"\x00" + px * w)
+    ihdr = struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)
+    _placeholder_cache = (PNG_SIGNATURE + chunk(b"IHDR", ihdr)
+                          + chunk(b"IDAT", zlib.compress(b"".join(rows)))
+                          + chunk(b"IEND", b""))
+    return _placeholder_cache
 
 
 def _reset_screen_cache() -> None:
@@ -531,7 +648,9 @@ def session_info() -> dict:
                 "auto_running": _state["auto_running"],
                 "device_online": dev["online"],
                 "device_state": dev["state"],
-                "device_error": dev["error"],
+                "device_error": dev["error"], "adb_path": adb_path(),
+                "adb_found": bool(adb_path()),
+                "boot_error": os.environ.get("DYNAHOOK_BOOT_ERROR", ""),
                 "screen": screen,
                 "last_frame_bytes": _state["last_frame_bytes"],
                 "last_frame_at": _state["last_frame_at"],
@@ -687,12 +806,30 @@ Findings score honay tak Index <b>N/A</b> rahega, zero nahi. EPSS/LEV determinis
 const img=document.getElementById('screen'), statusEl=document.getElementById('status'),
  expiryEl=document.getElementById('expiry'), connEl=document.getElementById('conn');
 let remaining=null, sessionFails=0, screenFails=0, lastFrameAt=0, frameUrl=null, expired=false;
-let localMode=false, lastFrameBytes=0, lastFrameFormat='';
+let localMode=false, lastFrameBytes=0, lastFrameFormat='', lastReason='', screenDelay=500, sessionDelay=1000;
 const nowT=()=>new Date().toLocaleTimeString();
 function setStatus(m){statusEl.textContent='Status: '+m+' ('+nowT()+')'}
 function fmt(s){s=Math.max(0,s);return Math.floor(s/60)+'m '+String(s%60).padStart(2,'0')+'s'}
 function fmtBytes(n){return n>=1024?Math.round(n/1024)+' KB':n+' B'}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function reasonText(s){
+ if(!s) return '';
+ if(s.adb_found===false) return 'adb nahi mila — fix: ./install.sh --with-emulator, phir dynahook emulator --doctor chalao. (adb not found in PATH/SDK)';
+ if(s.boot_error) return 'Emulator boot nahi hua: '+s.boot_error+' — VMware VT-x tick + Memory 8 GB check karo, doctor chalao.';
+ const scr=s.screen||{};
+ if(!s.device_online) return 'Emulator offline hai ('+(s.device_state||'unknown')+')'
+   +(s.device_error?': '+s.device_error:'')
+   +' — fix: dynahook emulator --doctor, phir dynahook emulator --apk app.apk. VMware mein VT-x tick lazmi hai.';
+ if(scr.error) return 'Screen frame error: '+scr.error+' — emulator boot honay do, Reconnect dabao.';
+ return '';
+}
+function showReason(s){
+ const r=reasonText(s); lastReason=r;
+ const db=document.getElementById('deviceBanner');
+ if(r){ db.textContent='⚠ '+r; db.style.display='block'; }
+ else if(s&&s.device_online) db.style.display='none';
+ return r;
+}
 setInterval(()=>{ if(localMode){ expiryEl.textContent='Local mode — koi expiry nahi';
    expiryEl.className=''; return; }
  if(remaining===null) return; remaining=Math.max(0,remaining-1);
@@ -718,21 +855,29 @@ async function pollScreen(){
  try{
   let r=await fetch('/screen.jpg?t='+Date.now(),{cache:'no-store'});
   let format='jpeg';
-  if(r.status===404||r.status===503){
+  if(r.status===404){
    r=await fetch('/screen.png?t='+Date.now(),{cache:'no-store'});
    format='png';
   }
   if(r.ok){ const b=await r.blob();
-   if(b.size>0) showFrame(b,format);
-   else { screenFails++; markStale('screen frame khaali mila, retry ho raha hai…'); }
-  } else { screenFails++; markStale('screen frame nahi mila (HTTP '+r.status+'), retry ho raha hai…'); }
- }catch(e){ screenFails++; markStale('screen connection fail, retry ho raha hai… ('+screenFails+')'); }
+   const offline=r.headers.get('X-DynaHook-Offline')==='1';
+   if(b.size>0) showFrame(b,offline?'offline-placeholder':format);
+   if(offline){
+    const reason=r.headers.get('X-DynaHook-Offline-Reason')||lastReason||'emulator offline';
+    markStale('Live mobile screen load nahi ho rahi — '+reason);
+    screenDelay=Math.min(5000,screenDelay*2||1000);
+   } else screenDelay=500;
+  } else { screenFails++; screenDelay=Math.min(5000,screenDelay*2||1000);
+   markStale('screen frame nahi mila (HTTP '+r.status+') — '+(lastReason||'session status check karo')+', retry '+Math.round(screenDelay/1000)+'s mein…'); }
+ }catch(e){ screenFails++; screenDelay=Math.min(5000,screenDelay*2||1000);
+  markStale('screen connection fail ('+screenFails+') — server band ho sakta hai; dynahook emulator dobara chalao, retry '+Math.round(screenDelay/1000)+'s mein…'); }
+ setTimeout(pollScreen,screenDelay);
 }
 function markStale(m){ const b=document.getElementById('staleBanner');
  const age=lastFrameAt?Math.round((Date.now()-lastFrameAt)/1000):null;
  b.textContent='Screen purani/stale hai'+(age!==null?' — last frame '+age+'s pehle':'')+'. '+m;
  b.style.display='block'; }
-setInterval(pollScreen,500); pollScreen();
+pollScreen(); // 500ms, errors par backoff 5s tak
 function setEvidence(level,note){
  for(let i=0;i<4;i++) document.getElementById('ev'+i).className=i<=level?'lit':'';
  if(note) document.getElementById('evnote').textContent=note;
@@ -741,7 +886,7 @@ async function pollSession(){
  try{
   const r=await fetch('/session?t='+Date.now(),{cache:'no-store'});
   if(!r.ok) throw new Error('HTTP '+r.status);
-  const s=await r.json(); sessionFails=0; hideExpired();
+  const s=await r.json(); sessionFails=0; sessionDelay=1000; hideExpired(); showReason(s);
   localMode=!!s.local;
   if(localMode){ remaining=null;
    expiryEl.textContent='Local mode — koi expiry nahi'; expiryEl.className='';
@@ -762,11 +907,7 @@ async function pollSession(){
   eb.disabled=true;
   eb.textContent=s.device_online?'Emulator chal raha hai'
                                  :'Emulator offline — dynahook emulator chalao';
-  const db=document.getElementById('deviceBanner');
-  if(!s.device_online){ db.textContent='Device offline hai ('+(s.device_state||'unknown')+')'
-    +(s.device_error?': '+s.device_error:'')+' — thoda wait karo ya Reconnect dabao.';
-    db.style.display='block';
-  } else db.style.display='none';
+  showReason(s);
   document.getElementById('info').innerHTML=
    '<b>Device</b><span>'+esc(s.device)+' · '+esc(s.android)+'</span>'+
    '<b>Resolution</b><span>'+esc(s.resolution)+'</span>'+
@@ -775,6 +916,7 @@ async function pollSession(){
    '<b>Device state</b><span><span class="pill '+(s.device_online?'ok':'bad')+'">'+
      (s.device_online?'online':'OFFLINE ('+esc(s.device_state)+')')+'</span></span>'+
    '<b>Agent hello</b><span>'+(s.hello?esc(JSON.stringify(s.hello)):'not yet — Inject dabao')+'</span>'+
+    '<b>adb</b><span>'+esc(s.adb_path||'NOT FOUND — install.sh --with-emulator chalao')+'</span>'+
    '<b>Mode</b><span>'+(localMode?'local (Kali), no expiry':'cloud session, temporary')+
      (s.auto_running?' · <span class="pill warn">AUTO-EXPLORE RUNNING</span>':'')+'</span>';
   if(s.hello) setEvidence(1,'L1 — agent app process ke andar hai (hello mila). L2/L3 ke liye asal runtime evidence chahiye.');
@@ -785,12 +927,21 @@ async function pollSession(){
   document.getElementById('log').textContent=s.log.map(l=>l.ts+' '+l.msg).join('
 ');
  }catch(e){ sessionFails++;
-  connEl.textContent='connection fail ('+sessionFails+') — retry ho raha hai…';
-  if(sessionFails>=5) showExpired();
+  sessionDelay=Math.min(5000,sessionDelay*2||2000);
+  connEl.textContent='Session status load nahi ho raha ('+sessionFails+') — server se connection fail, retry '+Math.round(sessionDelay/1000)+'s mein…';
+  document.getElementById('info').innerHTML=
+   '<b>Device state</b><span><span class="pill bad">STATUS LOAD FAIL</span></span>'+
+   '<b>Wajah</b><span>server /session jawab nahi de raha — dynahook emulator chal raha hai? Terminal check karo, phir page refresh karo.</span>'+
+   '<b>Last reason</b><span>'+esc(lastReason||'-')+'</span>';
+  const db=document.getElementById('deviceBanner');
+  db.textContent='⚠ Session status load nahi ho raha — server band ya busy hai. Terminal mein dynahook emulator chalao, phir Reconnect dabao.';
+  db.style.display='block';
+  if(sessionFails>=5 && !localMode) showExpired();
  }
+ setTimeout(pollSession,sessionDelay);
 }
-setInterval(pollSession,1000); pollSession();
-function reconnect(){ sessionFails=0; screenFails=0; hideExpired();
+pollSession();
+function reconnect(){ sessionFails=0; screenFails=0; screenDelay=500; sessionDelay=1000; hideExpired();
  setStatus('Reconnect try ho raha hai…'); pollScreen(); pollSession(); }
 async function post(u,b,label){
  setStatus(label+' bheja ja raha hai…');
@@ -883,8 +1034,15 @@ class Handler(BaseHTTPRequestHandler):
                    "X-DynaHook-Frame-Age-Seconds":
                        "" if info["age_seconds"] is None else info["age_seconds"]}
         if not frame["data"]:
-            self._send(503, {"ok": False, "error": info["error"] or "no frame",
-                             "screen": info},
+            # Offline placeholder (200 image) so phone frame is never
+            # black/broken; exact reason travels in headers + /health.
+            dev = device_status()
+            reason = (info["error"] or dev["error"] or dev["state"]
+                      or "emulator offline")
+            headers.update({"X-DynaHook-Offline": "1",
+                            "X-DynaHook-Frame-Format": "placeholder-png",
+                            "X-DynaHook-Offline-Reason": reason[:200]})
+            self._send(200, offline_placeholder_png(), "image/png",
                        extra_headers=headers, head_only=head_only)
         elif wanted == "jpeg" and frame["format"] != "jpeg":
             self._send(404, {"ok": False,
@@ -918,7 +1076,9 @@ class Handler(BaseHTTPRequestHandler):
             dev = device_status()
             self._send(200, {"ok": True, "device_online": dev["online"],
                              "device_state": dev["state"],
-                             "device_error": dev["error"],
+                             "device_error": dev["error"], "adb_path": adb_path(),
+                "adb_found": bool(adb_path()),
+                "boot_error": os.environ.get("DYNAHOOK_BOOT_ERROR", ""),
                              "screen": screen_info(),
                              **session_timing()}, head_only=head_only)
         elif path in ("/", "/index.html"):
@@ -971,7 +1131,7 @@ def main():
     mode = "local mode, no expiry" if is_local_mode() \
         else f"{SESSION_MINUTES} min session"
     log_event(f"session server starting on :{PORT} ({DEVICE_NAME}, {ANDROID}, "
-              f"{mode})")
+              f"{mode}, adb={adb_path() or 'NOT FOUND'})")
     server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
     server.daemon_threads = True
     server.serve_forever()
