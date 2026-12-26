@@ -282,3 +282,15 @@ DynaHook is a research/education tool for the FYP. Use it only on your own
 emulator with apps you own, open-source apps, or intentionally vulnerable
 training apps (AndroGoat, allsafe, DIVA, OVAA, InsecureBankv2, …).
 Synthetic/authorized test data only; secrets are redacted in reports.
+
+## Update
+
+```bash
+dynahook update          # git pull --ff-only + reinstall deps/binaries
+dynahook update --check  # only check if a newer version exists
+dynahook --version
+```
+
+Safe: refuses if you have local changes (commit/stash first, or
+`dynahook update --force`). `dynahook doctor` also tells you when an
+update is available (checked at most once a day).
