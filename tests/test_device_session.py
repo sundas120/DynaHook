@@ -88,7 +88,7 @@ def test_page_has_robustness_ui():
     for needle in [
         "Session expired", "Muse se naya link mango",  # expired state
         "expiredOverlay", "tapMarker", "Reconnect",     # marker + reconnect
-        "setInterval(pollScreen,500)",                  # faster refresh
+        "pollScreen(); // 500ms",                       # faster refresh + backoff
         "cache:'no-store'", "Date.now()",               # cache-bust
         "staleBanner", "deviceBanner", "expiry",        # stale/offline/countdown
         "share mat karo", "Auto Explore", "manual",     # instructions
@@ -115,8 +115,9 @@ def test_http_smoke_no_device(monkeypatch):
         assert info["remaining_seconds"] > 0
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=5) as r:
             assert json.loads(r.read())["ok"] is True
-        with pytest.raises(urllib.error.HTTPError) as e:
-            urllib.request.urlopen(f"http://127.0.0.1:{port}/screen.png", timeout=5)
-        assert e.value.code == 503  # no frame offline, honest not fake
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/screen.png", timeout=5) as r:
+            assert r.status == 200  # offline placeholder, never black/broken
+            assert r.headers.get("X-DynaHook-Offline") == "1"
+            assert srv.validate_png(r.read()) == (540, 1170)
     finally:
         httpd.shutdown()
