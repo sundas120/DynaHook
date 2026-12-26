@@ -18,8 +18,9 @@ FULL_SDK = {"root": "/sdk", "adb": "/sdk/platform-tools/adb",
             "avdmanager": "/sdk/cmdline-tools/latest/bin/avdmanager"}
 EMPTY_SDK = {"root": None, "adb": None, "emulator": None,
              "sdkmanager": None, "avdmanager": None}
-CHECK_NAMES = {"kvm", "adb", "emulator", "sdkmanager", "avdmanager",
+CHECK_NAMES = {"virtualization", "kvm", "cpu-vmx-svm", "ram", "disk", "adb", "emulator", "sdkmanager", "avdmanager",
                "system-image", "avd", "java"}
+GOOD_HOST = {"virt": "vmware", "cpu_flags": {"vmx"}, "ram_mb": 8192, "disk_free_gb": 50, "kvm_exists": True, "kvm_rw": True}
 
 
 # --- pure helpers -----------------------------------------------------------
@@ -101,10 +102,10 @@ def test_doctor_all_ok_structure(monkeypatch):
     monkeypatch.setattr(emulator, "_exists", lambda path: True)
     monkeypatch.setattr(emulator, "_access", lambda path, mode: True)
     monkeypatch.setattr(emulator, "_which", lambda name: "/usr/bin/java")
-    checks = emulator.emulator_doctor()
+    checks = emulator.emulator_doctor(host=GOOD_HOST)
     assert {c["check"] for c in checks} == CHECK_NAMES
     for c in checks:
-        assert set(c) == {"check", "ok", "fix"}
+        assert {"check", "ok", "fix"} <= set(c)
         assert c["ok"] is True and c["fix"] == ""
 
 
@@ -113,9 +114,10 @@ def test_doctor_missing_everything_has_fixes(monkeypatch):
     monkeypatch.setattr(emulator, "_exists", lambda path: False)
     monkeypatch.setattr(emulator, "_access", lambda path, mode: False)
     monkeypatch.setattr(emulator, "_which", lambda name: None)
-    checks = emulator.emulator_doctor()
+    bad = {"virt": "vmware", "cpu_flags": set(), "ram_mb": 1024, "disk_free_gb": 1, "kvm_exists": False, "kvm_rw": False}
+    checks = emulator.emulator_doctor(host=bad)
     assert {c["check"] for c in checks} == CHECK_NAMES
-    assert all(c["ok"] is False and c["fix"] for c in checks)
+    assert all(c["ok"] is False and c["fix"] for c in checks if c["check"] != "virtualization")
     fixes = " ".join(c["fix"] for c in checks)
     assert "--with-emulator" in fixes
     assert "usermod -aG kvm" in fixes
@@ -126,7 +128,7 @@ def test_doctor_kvm_not_writable(monkeypatch):
     monkeypatch.setattr(emulator, "_exists", lambda path: True)
     monkeypatch.setattr(emulator, "_access", lambda path, mode: False)
     monkeypatch.setattr(emulator, "_which", lambda name: "/usr/bin/java")
-    by_name = {c["check"]: c for c in emulator.emulator_doctor()}
+    by_name = {c["check"]: c for c in emulator.emulator_doctor(host={**GOOD_HOST, "kvm_rw": False})}
     assert by_name["kvm"]["ok"] is False
     assert "kvm" in by_name["kvm"]["fix"]
     assert by_name["avd"]["ok"] is True
@@ -192,7 +194,7 @@ def test_cli_emulator_dispatch(monkeypatch):
                    "--headless", "--auto"])
     assert rc == 7
     assert seen == {"apk": "app.apk", "pkg": "", "port": 9999,
-                    "headless": True, "auto": True, "doctor_only": False}
+                    "headless": True, "auto": True, "doctor_only": False, "software": False}
     rc = cli.main(["emulator", "--doctor", "--window"])
     assert rc == 7
     assert seen["doctor_only"] is True and seen["headless"] is False
