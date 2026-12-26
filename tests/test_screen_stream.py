@@ -63,7 +63,7 @@ class FakeScreencap:
         self._lock = threading.Lock()
 
     def __call__(self, args, capture_output=True, timeout=None, **kw):
-        assert args == ["adb", "exec-out", "screencap", "-p"], args
+        assert args[1:] == ["exec-out", "screencap", "-p"] and args[0].endswith("adb"), args
         with self._lock:
             self.calls.append(list(args))
         if self.delay:
@@ -240,8 +240,10 @@ def test_invalid_frame_records_error_and_503(monkeypatch):
         try:
             for path in ("/screen.jpg", "/screen.png"):
                 resp, body = get(conn, path)
-                assert resp.status == 503, path  # honest, no fake frame
-                assert json.loads(body)["screen"]["count"] == 0
+                assert resp.status == 200, path  # offline placeholder image
+                assert resp.getheader("X-DynaHook-Offline") == "1"
+                assert srv.validate_png(body) == (540, 1170)
+                assert srv.screen_info()["count"] == 0  # no fake real frame
         finally:
             conn.close()
 
@@ -346,9 +348,9 @@ def test_cloud_default_unchanged_55_minutes(monkeypatch):
 
 def test_page_jpeg_first_emulator_button_and_local_text():
     page = srv.PAGE
-    # JPEG first, PNG fallback on 404/503.
+    # JPEG first, PNG fallback on 404; offline = placeholder 200.
     assert page.index("/screen.jpg") < page.index("/screen.png")
-    assert "r.status===404||r.status===503" in page
+    assert "r.status===404" in page and "X-DynaHook-Offline" in page
     # Frame age/bytes in the connection line.
     assert "frame " in page and "age " in page and "fmtBytes" in page
     assert "scr.age_seconds" in page and "scr.bytes" in page
