@@ -557,6 +557,36 @@ def _load_session_server():
     return module
 
 
+def wait_device_online(adb, timeout=60):
+    """Poll adb get-state until 'device' or timeout. Returns (online,state)."""
+    if not adb:
+        return False, "adb-not-found"
+    deadline = time.monotonic() + timeout
+    state = "unknown"
+    while True:
+        rc, out = _run([adb, "get-state"], timeout=10)
+        state = out.strip().splitlines()[0] if out.strip() else "unknown"
+        if rc == 0 and state == "device":
+            return True, state
+        if time.monotonic() >= deadline:
+            return False, state
+        time.sleep(2)
+
+
+def _export_sdk_env(sdk):
+    """Make adb findable by the session server subprocess/in-process page."""
+    if sdk.get("root"):
+        os.environ["ANDROID_HOME"] = sdk["root"]
+        os.environ["ANDROID_SDK_ROOT"] = sdk["root"]
+    if sdk.get("adb"):
+        os.environ["DYNAHOOK_ADB"] = sdk["adb"]
+        dirs = [str(Path(sdk["adb"]).parent)]
+        if sdk.get("emulator"):
+            dirs.append(str(Path(sdk["emulator"]).parent))
+        os.environ["PATH"] = os.pathsep.join(
+            dirs + [os.environ.get("PATH", "")])
+
+
 def run_console(apk=None, pkg=None, port=8765, headless=False, auto=False,
                 doctor_only=False, software=False):
     """The one command: doctor gate -> ensure AVD -> boot -> install/inject
@@ -568,7 +598,10 @@ def run_console(apk=None, pkg=None, port=8765, headless=False, auto=False,
         return 0 if all(c["ok"] for c in checks) else 1
 
     sdk = find_sdk()
+    _export_sdk_env(sdk)
+    boot_error = ""
     online = _device_online(sdk.get("adb"))
+    print(f"adb: {sdk.get('adb') or 'NOT FOUND'} | device online: {online}")
     if not online:
         by_name = {c["check"]: c for c in checks}
         installable = ("adb", "emulator", "system-image", "avd")
@@ -583,38 +616,52 @@ def run_console(apk=None, pkg=None, port=8765, headless=False, auto=False,
                       + ["sdkmanager", "avdmanager", "java"]
                       if not by_name[n]["ok"]]
         if fatal:
-            print("\nEmulator setup is incomplete; fix the FAIL items "
-                  "above. One-time setup that does all of it:")
-            print(f"  {INSTALL_FIX}")
-            print("Then: dynahook emulator"
-                  + (f" --apk {apk}" if apk else ""))
-            return 1
+            boot_error = ("Emulator setup incomplete: "
+                          + ", ".join(c["check"] for c in fatal)
+                          + f" — fix: {INSTALL_FIX}, phir dynahook emulator --doctor")
+            print("\n" + boot_error)
+            print("Console phir bhi start ho raha hai offline banner ke sath.")
+        else:
+            try:
+                sdk = ensure_avd(sdk)
+                _export_sdk_env(sdk)
+            except EmulatorError as e:
+                boot_error = str(e)
+                print(f"ERROR: {e}\nConsole offline banner ke sath start ho raha hai.")
+    if not boot_error:
         try:
-            sdk = ensure_avd(sdk)
+            boot_emulator(headless=headless, sdk=sdk,
+                          software=True if software else None)
         except EmulatorError as e:
-            print(f"ERROR: {e}")
-            return 1
-    try:
-        boot_emulator(headless=headless, sdk=sdk, software=True if software else None)
-    except EmulatorError as e:
-        print(f"ERROR: {e}")
-        return 1
+            boot_error = str(e)
+            print(f"ERROR: {e}\nConsole offline banner ke sath start ho raha hai "
+                  "(fix: docs/VMWARE_KALI.md, dynahook emulator --doctor).")
+    # Wait for adb device online before serving; report exact state.
+    online, state = wait_device_online(sdk.get("adb"), timeout=60)
+    print(f"adb: {sdk.get('adb') or 'NOT FOUND'} | device state: {state} "
+          f"| online: {online}")
+    if not online and not boot_error:
+        boot_error = (f"device online nahi hua (state={state}, "
+                      f"adb={sdk.get('adb') or 'NOT FOUND'}) — "
+                      "dynahook emulator --doctor chalao")
 
     hello = None
     try:
-        if apk:
+        if apk and online:
             pkg = install_apk(apk, pkg=pkg, sdk=sdk)["pkg"] or pkg
-        if pkg:
+        if pkg and online:
             hello = inject_agent(pkg, sdk=sdk)
         elif apk:
             print("WARNING: package unknown, skipping agent injection; "
                   "pass --pkg <package> to inject.")
     except EmulatorError as e:
-        print(f"ERROR: {e}")
-        return 1
+        boot_error = boot_error or str(e)
+        print(f"ERROR: {e} (console offline banner ke sath chalega)")
 
     # Env must be set before importing the session server: it reads
     # DYNAHOOK_PKG / DYNAHOOK_SESSION_PORT at import time.
+    _export_sdk_env(sdk)
+    os.environ["DYNAHOOK_BOOT_ERROR"] = boot_error
     os.environ["DYNAHOOK_LOCAL"] = "1"
     os.environ["DYNAHOOK_SESSION_PORT"] = str(port)
     os.environ["DYNAHOOK_PORT"] = str(port)
@@ -630,7 +677,7 @@ def run_console(apk=None, pkg=None, port=8765, headless=False, auto=False,
     if hasattr(server, "log_event"):
         server.log_event(
             f"local console started by dynahook emulator "
-            f"(pkg={pkg or '-'}, hello={bool(hello)})")
+            f"(pkg={pkg or '-'}, hello={bool(hello)}, adb={sdk.get('adb')}, online={online}, boot_error={boot_error or '-'})")
 
     if auto:
         if pkg and hasattr(server, "do_auto"):
