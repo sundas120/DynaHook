@@ -1,0 +1,204 @@
+{
+ "catalog_count": 1000,
+ "attempted": 1000,
+ "ok": 998,
+ "errors": 2,
+ "error_samples": [
+  {
+   "package": "tech.bogomolov.incomingsmsgateway",
+   "error": "HTTPError: HTTP Error 403: Forbidden"
+  },
+  {
+   "package": "nya.kitsunyan.foxydroid",
+   "error": "HTTPError: HTTP Error 403: Forbidden"
+  }
+ ],
+ "sha_verified": 998,
+ "total_bytes_scanned": 1530048606,
+ "mean_findings": 17.78,
+ "median_findings": 18.0,
+ "min_findings": 9,
+ "max_findings": 24,
+ "mean_risk": 74.72,
+ "mean_index_max": 85.64,
+ "severity_totals": {
+  "CRITICAL": 498,
+  "HIGH": 4239,
+  "MEDIUM": 10586,
+  "LOW": 2420,
+  "INFO": 0
+ },
+ "findings_distribution": {
+  "9": 1,
+  "11": 1,
+  "12": 2,
+  "13": 4,
+  "14": 20,
+  "15": 68,
+  "16": 174,
+  "17": 211,
+  "18": 199,
+  "19": 141,
+  "20": 82,
+  "21": 47,
+  "22": 24,
+  "23": 16,
+  "24": 8
+ },
+ "top_rules": [
+  {
+   "rule": "AMASA-AUTH-004",
+   "count": 995,
+   "pct": 99.7
+  },
+  {
+   "rule": "AMASA-RESILIENCE-003",
+   "count": 994,
+   "pct": 99.6
+  },
+  {
+   "rule": "AMASA-RESILIENCE-008",
+   "count": 991,
+   "pct": 99.3
+  },
+  {
+   "rule": "AMASA-RESILIENCE-005",
+   "count": 982,
+   "pct": 98.4
+  },
+  {
+   "rule": "AMASA-NETWORK-003",
+   "count": 981,
+   "pct": 98.3
+  },
+  {
+   "rule": "AMASA-PLATFORM-014",
+   "count": 981,
+   "pct": 98.3
+  },
+  {
+   "rule": "AMASA-RESILIENCE-002",
+   "count": 972,
+   "pct": 97.4
+  },
+  {
+   "rule": "AMASA-AUTH-007",
+   "count": 963,
+   "pct": 96.5
+  },
+  {
+   "rule": "AMASA-STORAGE-014",
+   "count": 943,
+   "pct": 94.5
+  },
+  {
+   "rule": "AMASA-RESILIENCE-001",
+   "count": 924,
+   "pct": 92.6
+  },
+  {
+   "rule": "AMASA-PRIVACY-007",
+   "count": 874,
+   "pct": 87.6
+  },
+  {
+   "rule": "AMASA-NETWORK-013",
+   "count": 822,
+   "pct": 82.4
+  },
+  {
+   "rule": "AMASA-STORAGE-001",
+   "count": 795,
+   "pct": 79.7
+  },
+  {
+   "rule": "AMASA-CODE-014",
+   "count": 680,
+   "pct": 68.1
+  },
+  {
+   "rule": "AMASA-STORAGE-008",
+   "count": 652,
+   "pct": 65.3
+  },
+  {
+   "rule": "AMASA-RESILIENCE-006",
+   "count": 545,
+   "pct": 54.6
+  },
+  {
+   "rule": "AMASA-NETWORK-001",
+   "count": 522,
+   "pct": 52.3
+  },
+  {
+   "rule": "AMASA-PRIVACY-002",
+   "count": 495,
+   "pct": 49.6
+  },
+  {
+   "rule": "AMASA-STORAGE-003",
+   "count": 420,
+   "pct": 42.1
+  },
+  {
+   "rule": "AMASA-AUTH-002",
+   "count": 344,
+   "pct": 34.5
+  }
+ ],
+ "noise_floor_rules_gt90pct": [
+  {
+   "rule": "AMASA-AUTH-004",
+   "count": 995,
+   "pct": 99.7
+  },
+  {
+   "rule": "AMASA-RESILIENCE-003",
+   "count": 994,
+   "pct": 99.6
+  },
+  {
+   "rule": "AMASA-RESILIENCE-008",
+   "count": 991,
+   "pct": 99.3
+  },
+  {
+   "rule": "AMASA-RESILIENCE-005",
+   "count": 982,
+   "pct": 98.4
+  },
+  {
+   "rule": "AMASA-NETWORK-003",
+   "count": 981,
+   "pct": 98.3
+  },
+  {
+   "rule": "AMASA-PLATFORM-014",
+   "count": 981,
+   "pct": 98.3
+  },
+  {
+   "rule": "AMASA-RESILIENCE-002",
+   "count": 972,
+   "pct": 97.4
+  },
+  {
+   "rule": "AMASA-AUTH-007",
+   "count": 963,
+   "pct": 96.5
+  },
+  {
+   "rule": "AMASA-STORAGE-014",
+   "count": 943,
+   "pct": 94.5
+  },
+  {
+   "rule": "AMASA-RESILIENCE-001",
+   "count": 924,
+   "pct": 92.6
+  }
+ ],
+ "categories": 107,
+ "engine_note": "AMASA built-in (Androguard slot) only locally; JADX/Apktool NOT_EVALUATED. Pattern findings are indicators, not confirmed vulnerabilities."
+}
