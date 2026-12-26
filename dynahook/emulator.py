@@ -22,6 +22,7 @@ import json
 import os
 import re
 import shutil
+import platform
 import subprocess
 import sys
 import threading
@@ -203,9 +204,57 @@ def _avd_exists(sdk):
     return False
 
 
+
+# --- VMware / nested virtualization detection ------------------------------
+VMWARE_FIX = ("VMware: shut down Kali VM > VM Settings > Processors > check "
+  "'Virtualize Intel VT-x/EPT or AMD-V/RVI' (nested virtualization), "
+  "Memory >= 8 GB, Processors >= 4 cores, restart VM. Inside Kali: "
+  "sudo modprobe kvm_intel  (AMD: sudo modprobe kvm_amd); "
+  "sudo usermod -aG kvm $USER; log out/in; ls -l /dev/kvm. "
+  "No KVM? Software mode auto: dynahook emulator --software (slow). See docs/VMWARE_KALI.md")
+
+def parse_cpu_flags(text):
+    flags=set()
+    for line in (text or '').splitlines():
+        if line.lower().startswith('flags'):
+            flags.update(line.split(':',1)[-1].split())
+    return flags
+
+def detect_virtualization(detect_virt='', dmi=''):
+    v=(detect_virt or '').strip().lower(); d=(dmi or '').lower()
+    if 'vmware' in v or 'vmware' in d: return 'vmware'
+    if v and v!='none': return v
+    if 'virtualbox' in d: return 'virtualbox'
+    if 'qemu' in d or 'kvm' in d: return 'kvm'
+    return 'none'
+
+def _read(path):
+    try: return Path(path).read_text(errors='ignore')
+    except Exception: return ''
+
+def host_info():
+    rc,out=_run(['systemd-detect-virt'],timeout=10) if _which('systemd-detect-virt') else (1,'')
+    dmi=' '.join(_read(f'/sys/class/dmi/id/{n}') for n in ('sys_vendor','product_name','board_vendor'))
+    flags=parse_cpu_flags(_read('/proc/cpuinfo'))
+    mem=0
+    for line in _read('/proc/meminfo').splitlines():
+        if line.startswith('MemTotal:'):
+            try: mem=int(line.split()[1])//1024
+            except Exception: pass
+    try: disk=shutil.disk_usage(str(Path.home())).free//(1024**3)
+    except Exception: disk=0
+    return {'virt':detect_virtualization(out,dmi),'cpu_flags':flags,'ram_mb':mem,'disk_free_gb':disk,
+            'kvm_exists':_exists('/dev/kvm'),'kvm_rw':_exists('/dev/kvm') and _access('/dev/kvm',os.R_OK|os.W_OK)}
+
+def emulator_command(emulator_bin, headless=False, software=False):
+    cmd=[emulator_bin,'-avd',AVD_NAME,'-no-boot-anim','-gpu','swiftshader_indirect','-noaudio','-memory','2048','-vm-heap-size','256']
+    if software: cmd += ['-accel','off']
+    if headless: cmd.append('-no-window')
+    return cmd
+
 # --- doctor -----------------------------------------------------------------
 
-def emulator_doctor(sdk=None):
+def emulator_doctor(sdk=None, host=None):
     """Checks as [{"check", "ok", "fix"}]; fix is "" when ok (same shape
     as dynahook.device.doctor)."""
     sdk = find_sdk() if sdk is None else sdk
@@ -215,9 +264,16 @@ def emulator_doctor(sdk=None):
         checks.append({"check": name, "ok": bool(ok),
                        "fix": "" if ok else fix})
 
-    add("kvm", _exists("/dev/kvm") and _access("/dev/kvm", os.R_OK | os.W_OK),
-        "Enable CPU virtualization in BIOS, then: "
-        "sudo usermod -aG kvm $USER  and log out/in (check: ls -l /dev/kvm)")
+    host = host_info() if host is None else host
+    is_vmware = host.get("virt") == "vmware"
+    add("virtualization", True, "")
+    checks[-1]["detail"] = host.get("virt","none")
+    add("kvm", host.get("kvm_rw"),
+        (VMWARE_FIX if is_vmware else "Enable VT-x/AMD-V in BIOS, sudo modprobe kvm_intel/kvm_amd, sudo usermod -aG kvm $USER, re-login; or --software"))
+    flags=host.get("cpu_flags") or set()
+    add("cpu-vmx-svm", bool(flags & {"vmx","svm"}), VMWARE_FIX if is_vmware else "No vmx/svm flag: enable virtualization in BIOS/VM settings; or --software")
+    add("ram", (host.get("ram_mb") or 0) >= 4096, "VMware Memory >= 8 GB recommended (minimum 4 GB); AVD uses 2048 MB")
+    add("disk", (host.get("disk_free_gb") or 0) >= 10, "Free >=10 GB disk for SDK/system image/AVD")
     add("adb", sdk.get("adb"),
         f"Run {INSTALL_FIX} (installs platform-tools), or put adb on PATH")
     add("emulator", sdk.get("emulator"),
@@ -242,6 +298,7 @@ def emulator_doctor(sdk=None):
 def _print_checks(checks):
     for c in checks:
         print(("OK  " if c["ok"] else "FAIL") + f" {c['check']}" +
+              (f" ({c['detail']})" if c.get("detail") else "") +
               ("" if c["ok"] else f"  -> {c['fix']}"))
 
 
@@ -345,7 +402,7 @@ def _wait_boot_completed(adb, proc=None, timeout=300):
         "dynahook emulator --doctor")
 
 
-def boot_emulator(headless=False, sdk=None, timeout=300):
+def boot_emulator(headless=False, sdk=None, timeout=600, software=None):
     """Boot Pixel_5_API30 (skipped if a device is already online), wait for
     sys.boot_completed, then ``adb root`` + ``setenforce 0`` (lab only).
     Returns {"already_running": bool, "pid": int|None}."""
@@ -360,10 +417,11 @@ def boot_emulator(headless=False, sdk=None, timeout=300):
             raise EmulatorError(
                 "emulator binary not found. Fix: run "
                 f"{INSTALL_FIX}, then re-run: dynahook emulator")
-        cmd = [sdk["emulator"], "-avd", AVD_NAME, "-no-boot-anim",
-               "-gpu", "swiftshader_indirect", "-noaudio"]
-        if headless:
-            cmd.append("-no-window")
+        if software is None:
+            software = not host_info().get("kvm_rw")
+        if software:
+            print("WARNING: no KVM acceleration; SOFTWARE emulation (-accel off). Boot may take 5-15 min and UI will be slow. Fix: docs/VMWARE_KALI.md")
+        cmd = emulator_command(sdk["emulator"], headless=headless, software=software)
         print(f"Booting {AVD_NAME} (Pixel 5, Android 11/API 30"
               f"{', headless' if headless else ''})...")
         log = open("/tmp/dynahook-emulator.log", "ab")
@@ -500,7 +558,7 @@ def _load_session_server():
 
 
 def run_console(apk=None, pkg=None, port=8765, headless=False, auto=False,
-                doctor_only=False):
+                doctor_only=False, software=False):
     """The one command: doctor gate -> ensure AVD -> boot -> install/inject
     -> serve the device-session console on http://127.0.0.1:<port>.
     Returns a process exit code."""
@@ -519,9 +577,7 @@ def run_console(apk=None, pkg=None, port=8765, headless=False, auto=False,
         # + Java are present; anything else fails the gate with fixes.
         can_install = all(by_name[n]["ok"] for n in
                           ("sdkmanager", "avdmanager", "java"))
-        fatal = []
-        if not by_name["kvm"]["ok"]:
-            fatal.append(by_name["kvm"])
+        fatal = []  # no KVM -> software fallback, not hard fail
         if missing and not can_install:
             fatal += [by_name[n] for n in missing
                       + ["sdkmanager", "avdmanager", "java"]
@@ -539,7 +595,7 @@ def run_console(apk=None, pkg=None, port=8765, headless=False, auto=False,
             print(f"ERROR: {e}")
             return 1
     try:
-        boot_emulator(headless=headless, sdk=sdk)
+        boot_emulator(headless=headless, sdk=sdk, software=True if software else None)
     except EmulatorError as e:
         print(f"ERROR: {e}")
         return 1
