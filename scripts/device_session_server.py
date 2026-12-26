@@ -544,81 +544,145 @@ def session_info() -> dict:
     return info
 
 
-PAGE = """<!doctype html><html><head><meta charset=utf-8>
+PAGE = """<!doctype html><html lang=en><head><meta charset=utf-8>
 <meta name=viewport content="width=device-width,initial-scale=1">
-<title>DynaHook Device Session — Pixel 5 Android 11</title>
+<title>DynaHook Device Session — Dynamic Console — Pixel 5 Android 11</title>
 <style>
-body{font-family:system-ui;background:#f3f6fa;color:#10233b;margin:0}
-header{background:#0a1626;color:#fff;padding:14px 20px}
-.wrap{display:flex;gap:20px;padding:20px;flex-wrap:wrap}
-.phone{background:#111;border-radius:36px;padding:12px;width:340px;max-width:92vw;position:relative}
-.phone img{width:100%;border-radius:26px;display:block;cursor:pointer;background:#000;min-height:300px}
-.panel{background:#fff;border:1px solid #dbe4ee;border-radius:12px;padding:16px;min-width:300px;flex:1}
-button{background:#33566e;color:#fff;border:0;border-radius:8px;padding:9px 14px;margin:3px;cursor:pointer}
-button:disabled{background:#8fa6ba;cursor:default;opacity:.85}
-input,select{padding:8px;border:1px solid #dbe4ee;border-radius:8px;width:95%}
-#log{font-family:monospace;font-size:12px;white-space:pre-wrap;max-height:260px;overflow:auto}
-.note{color:#63788f;font-size:13px}
-#expiry{font-weight:700;font-size:17px}
-#expiry.warn{color:#b45309}#expiry.dead{color:#b91c1c}
-#status{background:#eef4fb;border:1px solid #c9d9ea;border-radius:8px;padding:8px 10px;min-height:20px;font-size:14px}
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#f3f6fa;color:#10233b;margin:0}
+a{color:#33566e}.layout{display:flex;min-height:100vh}
+aside{width:232px;flex:0 0 232px;background:#0a1626;color:#dbe7f3;padding:20px 16px;display:flex;flex-direction:column;gap:6px}
+.logo{font-size:21px;font-weight:800;color:#fff;letter-spacing:.2px}.logo span{color:#7fa3a1}
+.tag{font-size:12px;color:#93a9bf;margin:2px 0 18px;line-height:1.5}
+.nav{padding:9px 11px;border-radius:8px;font-size:14px;color:#c7d6e6}
+.nav.on{background:#16283f;color:#fff;font-weight:700}
+.sidefoot{margin-top:auto;font-size:12px;color:#93a9bf;line-height:1.6;border-top:1px solid #1d324d;padding-top:12px}
+main{flex:1;min-width:0}
+header{background:#fff;border-bottom:1px solid #dbe4ee;padding:14px 22px;display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;justify-content:space-between}
+h1{font-size:20px;margin:0}.sub{color:#63788f;font-size:13px;margin-top:2px}
+#expiry{font-weight:800;font-size:16px}#expiry.warn{color:#b45309}#expiry.dead{color:#b91c1c}
+#conn{color:#63788f;font-size:13px}
+.grid{display:grid;grid-template-columns:380px 1fr;gap:20px;padding:20px;align-items:start}
+@media(max-width:980px){.grid{grid-template-columns:1fr}aside{display:none}}
+.card{background:#fff;border:1px solid #dbe4ee;border-radius:14px;padding:16px;margin-bottom:16px}
+.card h3{margin:0 0 10px;font-size:15px}.note{color:#63788f;font-size:13px;line-height:1.55}
+.phone{background:#0b1220;border-radius:40px;padding:12px;width:356px;max-width:94vw;margin:0 auto;position:relative;box-shadow:0 12px 32px rgba(10,22,38,.22)}
+.phone:before{content:"";display:block;width:110px;height:5px;border-radius:3px;background:#26384f;margin:2px auto 10px}
+.phone img{width:100%;border-radius:28px;display:block;cursor:pointer;background:#000;min-height:560px;object-fit:cover}
+.phonecap{text-align:center;color:#93a9bf;font-size:12px;padding:9px 0 3px}
+button{background:#33566e;color:#fff;border:0;border-radius:8px;padding:9px 14px;margin:3px;cursor:pointer;font-size:14px}
+button:hover{background:#28465c}button.alt{background:#e8eff6;color:#10233b}button.go{background:#5f8f7b}
+button:disabled{background:#8fa6ba;cursor:default;opacity:.9}
+input,select{padding:9px;border:1px solid #dbe4ee;border-radius:8px;width:100%;margin:3px 0;font-size:14px;background:#fff}
+.row{display:flex;flex-wrap:wrap;gap:2px;align-items:center}.row input{flex:1;width:auto}
+#status{background:#eef4fb;border:1px solid #c9d9ea;border-radius:8px;padding:9px 11px;min-height:20px;font-size:14px;margin-bottom:8px}
+#log{font-family:ui-monospace,monospace;font-size:12px;white-space:pre-wrap;max-height:240px;overflow:auto;background:#0a1626;color:#c7e3d4;border-radius:10px;padding:11px}
+.kv{display:grid;grid-template-columns:130px 1fr;gap:5px 10px;font-size:13px}.kv b{color:#63788f;font-weight:600}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;background:#e8eff6;color:#33566e}
+.pill.ok{background:#e3f0e8;color:#2f6b4f}.pill.bad{background:#fbe7e7;color:#9b2c2c}.pill.warn{background:#fdf0d8;color:#92580a}
+.ev{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.ev div{border:1px solid #dbe4ee;border-radius:10px;padding:10px;text-align:center;color:#93a9bf;background:#f8fafc}
+.ev div b{display:block;font-size:17px}.ev div small{font-size:11px;line-height:1.35;display:block}
+.ev div.lit{border-color:#5f8f7b;background:#eef6f1;color:#2f6b4f}
+.score{font-size:34px;font-weight:800;color:#33566e}.score small{font-size:14px;color:#63788f}
 .banner{display:none;border-radius:10px;padding:12px 14px;margin:14px 20px 0;font-weight:600}
 #deviceBanner{background:#fef3c7;border:1px solid #f59e0b;color:#78350f}
 #staleBanner{background:#e0e7ff;border:1px solid #6366f1;color:#312e81}
-#expiredOverlay{display:none;position:fixed;inset:0;background:rgba(10,22,38,.92);color:#fff;
- z-index:50;padding:40px 24px;text-align:center}
-#expiredOverlay h2{font-size:28px}
-#tapMarker{position:absolute;width:34px;height:34px;border:3px solid #22c55e;border-radius:50%;
- pointer-events:none;display:none;transform:translate(-50%,-50%);z-index:5;
- box-shadow:0 0 0 2px rgba(0,0,0,.35)}
+#expiredOverlay{display:none;position:fixed;inset:0;background:rgba(10,22,38,.94);color:#fff;z-index:50;padding:60px 24px;text-align:center}
+#expiredOverlay h2{font-size:29px}
+#tapMarker{position:absolute;width:36px;height:36px;border:3px solid #22c55e;border-radius:50%;pointer-events:none;display:none;transform:translate(-50%,-50%);z-index:5;box-shadow:0 0 0 2px rgba(0,0,0,.35)}
+ol{margin:6px 0;padding-left:20px;line-height:1.65;font-size:14px}
 </style></head><body>
 <div id=expiredOverlay>
 <h2>Session expired — link khatam ho gaya</h2>
 <p>Yeh temporary link ab kaam nahi karega. Ghabrana nahi, mobile kharab nahi hai.</p>
 <p><b>Muse ko bolo: "naya session link do"</b> — naya fresh link mil jayega (55 minute ke liye).</p>
-<p class=note style=color:#cbd5e1>Session expired. Ask Muse for a new link.</p>
+<p style=color:#cbd5e1>Session expired. Ask Muse for a new link.</p>
 <button onclick=reconnect()>Reconnect try karo</button>
 </div>
-<header><h2 style=margin:0>DynaHook Device Session</h2>
-<div>Real emulator streamed live — Google Pixel 5 · Android 11 (API 30, x86_64).</div>
-<div id=expiry>Session time loading…</div>
-<div id=conn class=note style=color:#cbd5e1>connecting…</div></header>
+<div class=layout>
+<aside>
+<div class=logo>Dyna<span>Hook</span></div>
+<div class=tag>Dynamic Analysis Console<br>Self-built · no Frida · no ML</div>
+<div class="nav on">Dynamic Analysis</div>
+<div class=nav>Live Device — Pixel 5</div>
+<div class=nav>Hook Events</div>
+<div class=nav>Evidence L0–L3</div>
+<div class=nav>Risk / AMASA Index</div>
+<div class=nav>Session Report</div>
+<div class=sidefoot>Real Android 11 emulator<br>API 30 · x86_64<br>Authorized lab apps only.<br>Link share mat karo — jiske paas link hai wo mobile control kar sakta hai.</div>
+</aside>
+<main>
+<header>
+<div><h1>Dynamic Analysis — Live Device</h1>
+<div class=sub>Real emulator streamed live · Google Pixel 5 · Android 11 (API 30, x86_64) · MobSF-style session</div></div>
+<div style=text-align:right><div id=expiry>Session time loading…</div><div id=conn>connecting…</div></div>
+</header>
 <div id=deviceBanner class=banner></div>
 <div id=staleBanner class=banner></div>
-<div class=wrap>
-<div class=phone id=phone><img id=screen alt="live device screen"><div id=tapMarker></div></div>
-<div class=panel>
-<h3>Kaise use karein / How to use</h3>
-<ol class=note style=font-size:14px;color:#10233b>
-<li><b>Phone screen par tap karo</b> — wahi tap real mobile par jayega. Green circle + neeche status line confirm karegi ke tap gaya.</li>
-<li><b>Auto Explore</b> dabao to app khud chalega (200 events). Uske baad bhi manual tap/type open rehta hai.</li>
-<li>App login/secure screen par ruk jaye to <b>manual</b> tap + text type karke aage barho.</li>
-<li id=expiryNote>Yeh link <b>temporary hai (55 minute)</b> aur jiske paas link hai wo mobile control kar sakta hai — <b>link kisi ko share mat karo</b>.</li>
-<li>Screen ruk jaye to <b>Reconnect</b> dabao. Phir bhi na chale to Muse se naya link mango.</li>
-</ol>
-<button id=emulatorBtn disabled>Emulator status loading…</button>
-<button onclick=reconnect()>Reconnect</button>
-<h3>Manual control (tap the phone screen)</h3>
+<div class=grid>
+<section>
+<div class=phone id=phone><img id=screen alt="live device screen"><div id=tapMarker></div>
+<div class=phonecap>Google Pixel 5 · Android 11 · tap screen = asal tap</div></div>
+<div class=card style=margin-top:16px><h3>Manual control</h3>
 <div id=status>Status: ready — screen par tap karo.</div>
-<button onclick="key('back')">Back</button><button onclick="key('home')">Home</button>
-<button onclick="key('recents')">Recents</button><button onclick="key('enter')">Enter</button><br>
-<button onclick="swipe('up')">Swipe Up</button><button onclick="swipe('down')">Swipe Down</button>
-<button onclick="swipe('left')">Swipe Left</button><button onclick="swipe('right')">Swipe Right</button>
-<p><input id=text placeholder="type text then Send">
-<button onclick=sendText()>Send Text</button></p>
-<h3>Dynamic testing (MobSF-style)</h3>
+<div class=row>
+<button class=alt onclick="key('back')">‹ Back</button>
+<button class=alt onclick="key('home')">Home</button>
+<button class=alt onclick="key('recents')">Recents</button>
+<button class=alt onclick="key('enter')">Enter</button></div>
+<div class=row>
+<button class=alt onclick="swipe('up')">Swipe Up</button>
+<button class=alt onclick="swipe('down')">Swipe Down</button>
+<button class=alt onclick="swipe('left')">Swipe Left</button>
+<button class=alt onclick="swipe('right')">Swipe Right</button></div>
+<div class=row><input id=text placeholder="text type karo, phir Send">
+<button onclick=sendText()>Send Text</button></div>
+<div class=row><button id=emulatorBtn disabled>Emulator status loading…</button>
+<button class=alt onclick=reconnect()>Reconnect</button></div>
+</div>
+</section>
+<section>
+<div class=card><h3>1 · Target APK</h3>
 <select id=target>
-<option value="https://github.com/satishpatnayak/MyTest/raw/master/AndroGoat.apk|owasp.sat.agoat">AndroGoat</option>
-<option value="https://github.com/t0thkr1s/allsafe-android/releases/download/v.1.6/allsafe.apk|infosecadventures.allsafe">allsafe v1.6</option>
+<option value="https://github.com/satishpatnayak/MyTest/raw/master/AndroGoat.apk|owasp.sat.agoat">AndroGoat (lab training app)</option>
+<option value="https://github.com/t0thkr1s/allsafe-android/releases/download/v.1.6/allsafe.apk|infosecadventures.allsafe">allsafe v1.6 (lab training app)</option>
+<option value="custom">Custom APK URL…</option>
 </select>
+<input id=customUrl placeholder="Custom APK URL (https://…/app.apk)" style=display:none>
+<input id=customPkg placeholder="Package name (com.example.app)" style=display:none>
+<div class=row>
 <button onclick=install()>Install APK</button>
 <button onclick=inject()>Inject Agent + Hello</button>
-<button onclick=auto()>Auto Explore</button>
-<p class=note>Auto-explore ke baad bhi manual control open rehta hai.
-Secure app block kare to khud tap/type karke aage barho.</p>
-<h3>Session</h3><div id=info>loading…</div>
-<h3>Event log</h3><div id=log></div>
-</div></div>
+<button class=go onclick=auto()>Auto Explore</button></div>
+<p class=note>Auto-explore (monkey seed 42, 200 events) ke baad bhi manual control open rehta hai.
+Secure app auto ko block kare to khud tap/type karke aage barho — manual exploration hamesha available hai.</p>
+</div>
+<div class=card><h3>2 · Session status</h3><div class=kv id=info>loading…</div>
+<p class=note id=framestats>frame stats loading…</p></div>
+<div class=card><h3>3 · Evidence level (L0–L3)</h3>
+<div class=ev>
+<div id=ev0><b>L0</b><small>static only</small></div>
+<div id=ev1><b>L1</b><small>code / agent reached app</small></div>
+<div id=ev2><b>L2</b><small>sensitive data observed</small></div>
+<div id=ev3><b>L3</b><small>leak / exploit confirmed</small></div>
+</div>
+<p class=note id=evnote>Abhi L0 hai. Agent hello aane par L1 hoga; L2/L3 sirf asal runtime evidence par — kabhi guess nahi.</p></div>
+<div class=card><h3>4 · Scoring — AMASA Index</h3>
+<div class=score id=score>N/A <small>/ 100</small></div>
+<p class=note>AMASA Index = 70 × (CVSS/10) + 30 × Business Criticality — static aur dynamic dono mein aik hi system.
+Findings score honay tak Index <b>N/A</b> rahega, zero nahi. EPSS/LEV deterministic local estimates hain, official scores nahi.</p></div>
+<div class=card><h3>5 · Hook events / event log</h3><div id=log>events loading…</div></div>
+<div class=card><h3>Kaise use karein / How to use</h3>
+<ol>
+<li><b>Phone screen par tap karo</b> — wahi tap real mobile par jayega. Green circle + status line confirm karegi.</li>
+<li><b>Install → Inject Agent + Hello → Auto Explore</b>, phir manual bhi chalao.</li>
+<li>Login/secure screen par ruk jaye to manual tap + text se aage barho.</li>
+<li id=expiryNote>Yeh link <b>temporary hai (55 minute)</b> — <b>link kisi ko share mat karo</b>.</li>
+<li>Screen ruk jaye to <b>Reconnect</b> dabao; phir bhi na chale to Muse se naya link mango.</li>
+</ol></div>
+</section>
+</div>
+</main></div>
 <script>
 const img=document.getElementById('screen'), statusEl=document.getElementById('status'),
  expiryEl=document.getElementById('expiry'), connEl=document.getElementById('conn');
@@ -628,17 +692,15 @@ const nowT=()=>new Date().toLocaleTimeString();
 function setStatus(m){statusEl.textContent='Status: '+m+' ('+nowT()+')'}
 function fmt(s){s=Math.max(0,s);return Math.floor(s/60)+'m '+String(s%60).padStart(2,'0')+'s'}
 function fmtBytes(n){return n>=1024?Math.round(n/1024)+' KB':n+' B'}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 setInterval(()=>{ if(localMode){ expiryEl.textContent='Local mode — koi expiry nahi';
    expiryEl.className=''; return; }
  if(remaining===null) return; remaining=Math.max(0,remaining-1);
  expiryEl.textContent = remaining>0 ? 'Session baaki: '+fmt(remaining)+' — phir link expire ho jayega'
                                      : 'Session expired — Muse se naya link mango';
  expiryEl.className = remaining===0?'dead':(remaining<300?'warn':'');
- // Overlay only on repeated poll failure (below), not countdown alone:
- // server clock starts slightly before the tunnel/sleep, so 0 can precede
- // the real end by a few seconds.
 },1000);
-function showExpired(){ if(localMode) return; // local: overlay kabhi nahi
+function showExpired(){ if(localMode) return;
  if(!expired){expired=true;
  document.getElementById('expiredOverlay').style.display='block';} }
 function hideExpired(){ expired=false;
@@ -654,8 +716,6 @@ function showFrame(b,format){
 }
 async function pollScreen(){
  try{
-  // Halka downscaled JPEG pehle; server par JPEG na ho (Pillow nahi /
-  // frame nahi) to 404/503 par PNG fallback.
   let r=await fetch('/screen.jpg?t='+Date.now(),{cache:'no-store'});
   let format='jpeg';
   if(r.status===404||r.status===503){
@@ -673,6 +733,10 @@ function markStale(m){ const b=document.getElementById('staleBanner');
  b.textContent='Screen purani/stale hai'+(age!==null?' — last frame '+age+'s pehle':'')+'. '+m;
  b.style.display='block'; }
 setInterval(pollScreen,500); pollScreen();
+function setEvidence(level,note){
+ for(let i=0;i<4;i++) document.getElementById('ev'+i).className=i<=level?'lit':'';
+ if(note) document.getElementById('evnote').textContent=note;
+}
 async function pollSession(){
  try{
   const r=await fetch('/session?t='+Date.now(),{cache:'no-store'});
@@ -690,6 +754,10 @@ async function pollSession(){
    +(frameBytes?' · frame '+fmtBytes(frameBytes)+(frameFormat?' '+frameFormat:'')
      +' · age '+(scr.age_seconds!==null&&scr.age_seconds!==undefined?scr.age_seconds+'s':'?'):'')
    +(scr.error?' · frame error: '+scr.error:'');
+  document.getElementById('framestats').textContent=
+   'Frame: '+(frameBytes?fmtBytes(frameBytes):'—')+' '+(frameFormat||'')+
+   ' · age '+(scr.age_seconds!==null&&scr.age_seconds!==undefined?scr.age_seconds+'s':'—')+
+   ' · frames '+(scr.count||0)+(scr.error?' · error: '+scr.error:'');
   const eb=document.getElementById('emulatorBtn');
   eb.disabled=true;
   eb.textContent=s.device_online?'Emulator chal raha hai'
@@ -699,12 +767,23 @@ async function pollSession(){
     +(s.device_error?': '+s.device_error:'')+' — thoda wait karo ya Reconnect dabao.';
     db.style.display='block';
   } else db.style.display='none';
-  document.getElementById('info').textContent=
-   s.device+' · '+s.android+' · '+s.resolution+' · pkg '+s.pkg+' · pid '+(s.pid||'-')+
-   ' · device '+(s.device_online?'online':'OFFLINE ('+s.device_state+')')+
-   ' · hello '+(s.hello?JSON.stringify(s.hello):'not yet')+
-   (s.auto_running?' · AUTO-EXPLORE RUNNING':'');
-  document.getElementById('log').textContent=s.log.map(l=>l.ts+' '+l.msg).join('\\n');
+  document.getElementById('info').innerHTML=
+   '<b>Device</b><span>'+esc(s.device)+' · '+esc(s.android)+'</span>'+
+   '<b>Resolution</b><span>'+esc(s.resolution)+'</span>'+
+   '<b>Package</b><span>'+esc(s.pkg)+'</span>'+
+   '<b>PID</b><span>'+esc(s.pid||'-')+'</span>'+
+   '<b>Device state</b><span><span class="pill '+(s.device_online?'ok':'bad')+'">'+
+     (s.device_online?'online':'OFFLINE ('+esc(s.device_state)+')')+'</span></span>'+
+   '<b>Agent hello</b><span>'+(s.hello?esc(JSON.stringify(s.hello)):'not yet — Inject dabao')+'</span>'+
+   '<b>Mode</b><span>'+(localMode?'local (Kali), no expiry':'cloud session, temporary')+
+     (s.auto_running?' · <span class="pill warn">AUTO-EXPLORE RUNNING</span>':'')+'</span>';
+  if(s.hello) setEvidence(1,'L1 — agent app process ke andar hai (hello mila). L2/L3 ke liye asal runtime evidence chahiye.');
+  else setEvidence(0,'Abhi L0 hai. Agent hello aane par L1 hoga; L2/L3 sirf asal runtime evidence par — kabhi guess nahi.');
+  const idx=(s.risk&&s.risk.amasa_index_max)||s.amasa_index_max;
+  document.getElementById('score').innerHTML=
+   (idx!==null&&idx!==undefined?esc(idx):'N/A')+' <small>/ 100</small>';
+  document.getElementById('log').textContent=s.log.map(l=>l.ts+' '+l.msg).join('
+');
  }catch(e){ sessionFails++;
   connEl.textContent='connection fail ('+sessionFails+') — retry ho raha hai…';
   if(sessionFails>=5) showExpired();
@@ -722,7 +801,7 @@ async function post(u,b,label){
     (d.x!==undefined?' — device coordinates '+d.x+','+d.y:'')+
     (d.msg?' — '+d.msg:'')); setTimeout(pollScreen,250); }
   else setStatus(label+' ✗ fail: '+(d.error||d.out||('HTTP '+r.status)));
-  return d;
+  pollSession(); return d;
  }catch(e){ setStatus(label+' ✗ fail — connection nahi hai, session expire ho sakta hai. Reconnect dabao ya Muse se naya link mango.');
   sessionFails++; if(sessionFails>=5) showExpired(); }
 }
@@ -735,11 +814,23 @@ img.onclick=e=>{const r=img.getBoundingClientRect();
  post('/tap',{x:fx,y:fy},'Tap');};
 const key=k=>post('/key',{key:k},'Key '+k), swipe=d=>post('/swipe',{direction:d},'Swipe '+d);
 const sendText=()=>post('/text',{text:document.getElementById('text').value},'Text');
-const install=()=>{const[url,pkg]=document.getElementById('target').value.split('|');
+const targetEl=document.getElementById('target');
+targetEl.onchange=()=>{const c=targetEl.value==='custom';
+ document.getElementById('customUrl').style.display=c?'block':'none';
+ document.getElementById('customPkg').style.display=c?'block':'none';};
+const install=()=>{
+ if(targetEl.value==='custom'){
+  const url=document.getElementById('customUrl').value.trim(),
+        pkg=document.getElementById('customPkg').value.trim();
+  if(!url||!pkg){setStatus('Install ✗ — custom APK URL aur package dono do');return;}
+  post('/install',{apk_url:url,pkg:pkg},'Install '+pkg); return;
+ }
+ const[url,pkg]=targetEl.value.split('|');
  post('/install',{apk_url:url,pkg:pkg},'Install '+pkg)};
 const inject=()=>post('/inject',{},'Inject Agent + Hello');
 const auto=()=>post('/auto',{},'Auto Explore');
-</script></body></html>"""
+</script></body></html>
+"""
 
 
 class Handler(BaseHTTPRequestHandler):
