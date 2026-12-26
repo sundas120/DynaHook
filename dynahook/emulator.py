@@ -23,6 +23,7 @@ import os
 import re
 import shutil
 import platform
+import socket
 import subprocess
 import sys
 import threading
@@ -843,6 +844,25 @@ def _export_sdk_env(sdk):
             dirs + [os.environ.get("PATH", "")])
 
 
+def choose_console_port(preferred=8765, attempts=20):
+    """First free localhost port at/after ``preferred``.
+
+    A previous console is often still running on 8765 (the old tab keeps
+    showing the old version). Without this check the command boots the
+    emulator first and only then fails to listen, so the browser keeps
+    showing the stale console and the update looks broken. Returns the
+    chosen port, or None when the whole range is busy.
+    """
+    for candidate in range(preferred, preferred + attempts):
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+            try:
+                sock.bind(("127.0.0.1", candidate))
+            except OSError:
+                continue
+        return candidate
+    return None
+
+
 def run_console(apk=None, pkg=None, port=8765, headless=False, auto=False,
                 doctor_only=False, software=False, ram=None, cores=None,
                 setup=False):
@@ -864,6 +884,28 @@ def run_console(apk=None, pkg=None, port=8765, headless=False, auto=False,
     _print_checks(checks)
     if doctor_only:
         return 0 if all(c["ok"] for c in checks) else 1
+
+    # Preflight before the slow boot: a missing local APK or a busy
+    # console port (old console still running) must fail/adjust now,
+    # not after minutes of booting.
+    if apk and not re.match(r"https?://", apk) \
+            and not _exists(str(Path(apk).expanduser())):
+        print(f"ERROR: APK nahi mili: {apk}\n"
+              "Sahi path do, maslan: dynahook emulator --apk "
+              "~/Downloads/app.apk")
+        return 2
+    chosen_port = choose_console_port(port)
+    if chosen_port is None:
+        print(f"ERROR: ports {port}-{port + 19} sab busy hain. Purana "
+              "console band karo (us terminal mein Ctrl-C) ya --port "
+              "dusra do.")
+        return 1
+    if chosen_port != port:
+        print(f"NOTE: port {port} par purana console chal raha hai, "
+              f"is liye naya console http://127.0.0.1:{chosen_port} par "
+              "khulega. Purana tab band kar do taake purana version "
+              "confuse na kare.")
+        port = chosen_port
 
     sdk = find_sdk()
     _export_sdk_env(sdk)
