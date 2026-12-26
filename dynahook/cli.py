@@ -126,7 +126,7 @@ def cmd_emulator(args):
     from .emulator import run_console
     return run_console(apk=args.apk, pkg=args.pkg, port=args.port,
                        headless=args.headless, auto=args.auto,
-                       doctor_only=args.doctor)
+                       doctor_only=args.doctor, software=getattr(args,"software",False))
 
 def cmd_serve(args):
     from .web import serve
@@ -216,6 +216,7 @@ def main(argv=None):
                      help="show the emulator window (default)")
     em.add_argument("--auto", action="store_true",
                     help="start auto-exploration after injection")
+    em.add_argument("--software", action="store_true", help="software emulation -accel off (VMware without nested virt; slow)")
     em.add_argument("--doctor", action="store_true",
                     help="print emulator setup checks only, then exit")
     em.set_defaults(fn=cmd_emulator)
