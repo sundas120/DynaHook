@@ -13,11 +13,18 @@ from .report import write_reports
 from .trigger import plan_all
 
 def cmd_doctor(args):
+    from .update import update_notice
+    notice = update_notice()
+    if notice: print(notice)
     checks = doctor()
     for c in checks:
         print(("OK  " if c["ok"] else "FAIL") + f" {c['check']}" +
               ("" if c["ok"] else f"  -> {c['fix']}"))
     return 0 if all(c["ok"] for c in checks) else 1
+
+def cmd_update(args):
+    from .update import do_update
+    return do_update(check_only=args.check, force=args.force)
 
 def cmd_devices(args):
     p, out = adb("devices", "-l")
@@ -177,9 +184,13 @@ def cmd_repl(args):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="dynahook")
-    ap.add_argument("--version", action="version", version=__version__)
+    ap.add_argument("--version", action="version", version=f"dynahook {__version__}")
     sub = ap.add_subparsers(dest="cmd", required=True)
     d = sub.add_parser("doctor"); d.add_argument("--fix", action="store_true"); d.set_defaults(fn=cmd_doctor)
+    up = sub.add_parser("update", help="update DynaHook from GitHub (git pull --ff-only + reinstall)")
+    up.add_argument("--check", action="store_true", help="only check, do not pull")
+    up.add_argument("--force", action="store_true", help="update even with local changes (pull --ff-only still refuses conflicts)")
+    up.set_defaults(fn=cmd_update)
     sub.add_parser("devices").set_defaults(fn=cmd_devices)
     p = sub.add_parser("ps"); p.add_argument("-a", action="store_true"); p.set_defaults(fn=cmd_ps)
     r = sub.add_parser("run"); r.add_argument("--apk", required=True)
