@@ -167,14 +167,22 @@ if [ "$WITH_EMULATOR" = "1" ]; then
     echo "Creating AVD $AVD_NAME (pixel_5, Android 11/API 30)..."
     echo no | "$AVD_MANAGER" create avd -n "$AVD_NAME" -k "$SYSTEM_IMAGE" -d pixel_5 --force
   fi
+  # KVM group + udev + nested virtualization (VMware Kali)
+  if command -v systemd-detect-virt >/dev/null 2>&1; then echo "Virtualization: $(systemd-detect-virt || true)"; fi
+  if [ "$(systemd-detect-virt 2>/dev/null || true)" = "vmware" ]; then
+    echo "VMware detected: shut down VM > Settings > Processors > check 'Virtualize Intel VT-x/EPT or AMD-V/RVI', Memory >=8GB, restart. See docs/VMWARE_KALI.md"
+  fi
+  sudo groupadd -f kvm 2>/dev/null || true
+  sudo usermod -aG kvm "$USER" 2>/dev/null || true
+  echo 'KERNEL=="kvm", GROUP="kvm", MODE="0660"' | sudo tee /etc/udev/rules.d/99-dynahook-kvm.rules >/dev/null 2>&1 || true
+  sudo udevadm control --reload-rules 2>/dev/null || true
+  sudo modprobe kvm_intel 2>/dev/null || sudo modprobe kvm_amd 2>/dev/null || true
   if [ ! -e /dev/kvm ]; then
-    echo "NOTE: /dev/kvm not found. Enable CPU virtualization (VT-x/AMD-V) in BIOS, then:"
-    echo "  sudo usermod -aG kvm \$USER   # then log out and back in"
+    echo "NOTE: /dev/kvm not found (nested virt off?). Software fallback works slow: dynahook emulator --software"
   elif [ ! -w /dev/kvm ]; then
-    echo "NOTE: /dev/kvm exists but is not writable by you. Fix KVM permission:"
-    echo "  sudo usermod -aG kvm \$USER   # then log out and back in"
+    echo "NOTE: /dev/kvm not writable; log out/in after kvm group add, or: sudo chmod 660 /dev/kvm"
   else
-    echo "KVM: /dev/kvm is writable. Good."
+    echo "KVM: /dev/kvm writable. Good."
   fi
   echo "NOTE: dynahook finds the SDK at $SDK_ROOT automatically. For adb/emulator"
   echo "in your own shell too, add to ~/.bashrc (or ~/.zshrc) and open a new terminal:"
