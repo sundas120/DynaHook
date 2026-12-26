@@ -2,21 +2,34 @@
 
 MobSF-style dynamic session page served from the GitHub Actions runner where
 the real KVM emulator (Google Pixel 5 profile, Android 11/API 30, x86_64)
-is running. The phone screen is real: PNG frames from `adb exec-out
+is running. The phone screen is real: frames from `adb exec-out
 screencap -p`, manual tap/swipe/text/key go back through adb input.
-Stdlib only. Session ends when the workflow ends; tunnel URL is temporary.
+Session ends when the workflow ends; tunnel URL is temporary.
 
 Robustness (2026-12-25): 55-minute default session, on-page expiry
 countdown, explicit "session expired - ask Muse for a new link" state when
 polling fails repeatedly, stale-frame indicator, tap marker + status line
 confirming every tap/key/swipe, device-offline banner, reconnect button,
 500 ms screen poll with 300 ms server frame cache.
+
+Screen-stream fix (2026-12-26): a full 1080x2340 PNG every 500 ms through
+the tunnel, with no Content-Length on HTTP/1.0, left the page black /
+"connecting…". Frames are now validated (PNG signature + IHDR), downscaled
+to max width 540 and re-encoded as JPEG quality 70 when Pillow is
+importable (`/screen.jpg`), with the original PNG as fallback
+(`/screen.png`). Capture is single-flight behind a lock with a short cache,
+responses are HTTP/1.1 keep-alive with Content-Length always set, and
+`/health` + `/session` report frame bytes/format/age/error/count.
+`DYNAHOOK_LOCAL=1` runs a local session with no expiry countdown/overlay;
+the cloud default stays 55 minutes.
 """
 from __future__ import annotations
 
+import io
 import json
 import os
 import re
+import struct
 import subprocess
 import threading
 import time
@@ -28,6 +41,9 @@ DEVICE_NAME = "Google Pixel 5"
 ANDROID = "Android 11 (API 30, x86_64)"
 SCREEN_CACHE_SECONDS = 0.3
 DEFAULT_SESSION_MINUTES = 55
+MAX_FRAME_WIDTH = 540
+JPEG_QUALITY = 70
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
 
 def _session_minutes() -> int:
@@ -46,6 +62,16 @@ except ValueError:
 if not SESSION_STARTED_AT:
     SESSION_STARTED_AT = time.time()
 
+def is_local_mode() -> bool:
+    """Local (Kali) run: DYNAHOOK_LOCAL=1 -> no expiry at all.
+
+    Read dynamically so the env var is honoured whenever it is set before
+    the server starts (and so it is unit-testable). Cloud default: off.
+    """
+    return os.environ.get("DYNAHOOK_LOCAL", "").strip().lower() in (
+        "1", "true", "yes", "on")
+
+
 _state = {
     "pkg": os.environ.get("DYNAHOOK_PKG", "owasp.sat.agoat"),
     "apk_url": os.environ.get(
@@ -54,27 +80,87 @@ _state = {
     "hello": None,
     "log": [],
     "auto_running": False,
+    # Last captured screen frame (see get_frame/screen_info).
+    "last_frame_bytes": 0,
+    "last_frame_at": None,
+    "last_frame_error": "",
+    "frame_count": 0,
 }
 _lock = threading.Lock()
-_screen_cache = {"ts": 0.0, "png": b""}
+
+
+class _FrameCache(dict):
+    """Cached frame: bytes + ts + format + source_bytes (+ source PNG).
+
+    ``data``/``bytes`` hold the preferred frame bytes (JPEG when Pillow is
+    available, else PNG); ``png`` keeps the original screencap PNG for the
+    /screen.png fallback and for older callers/tests that reset the cache
+    via ``_screen_cache.update(ts=0.0, png=b"")`` -- clearing ``png`` that
+    way clears the whole frame so the next poll really re-captures.
+    """
+
+    def update(self, *args, **kw):  # noqa: D102 - see class docstring
+        incoming = dict(*args, **kw)
+        if incoming.get("png") == b"" and not incoming.get("data") \
+                and not incoming.get("bytes"):
+            incoming.setdefault("data", b"")
+            incoming.setdefault("bytes", b"")
+            incoming.setdefault("format", None)
+            incoming.setdefault("source_bytes", 0)
+            incoming.setdefault("attempt_ts", 0.0)
+            _state.update(last_frame_bytes=0, last_frame_at=None,
+                          last_frame_error="", frame_count=0)
+        elif incoming.get("png") and not incoming.get("data") \
+                and not incoming.get("bytes"):
+            incoming["data"] = incoming["png"]
+            incoming.setdefault("format", "png")
+            incoming.setdefault("source_bytes", len(incoming["png"]))
+        if "data" in incoming and "bytes" not in incoming:
+            incoming["bytes"] = incoming["data"]
+        if "bytes" in incoming and "data" not in incoming:
+            incoming["data"] = incoming["bytes"]
+        super().update(incoming)
+
+    def __setitem__(self, key, value):
+        self.update({key: value})
+
+
+_screen_cache = _FrameCache(ts=0.0, attempt_ts=0.0, data=b"", bytes=b"",
+                            png=b"", format=None, source_bytes=0)
+_screen_lock = threading.Lock()  # single-flight screencap
 _size_cache = {"ts": 0.0, "size": (1080, 2340)}  # Pixel 5 default
 _device_cache = {"ts": 0.0, "online": False, "state": "unknown", "error": ""}
 
 
 def session_timing(now: float | None = None,
                    started_at: float | None = None,
-                   minutes: int | None = None) -> dict:
-    """Expiry math for the countdown; pure so it is unit-testable."""
+                   minutes: int | None = None,
+                   local: bool | None = None) -> dict:
+    """Expiry math for the countdown; pure so it is unit-testable.
+
+    Local mode (DYNAHOOK_LOCAL=1): no expiry -- remaining/expires are None
+    and expired is always False, however long the session runs. Cloud
+    default is unchanged: 55 minutes from start.
+    """
     now = time.time() if now is None else now
     started_at = SESSION_STARTED_AT if started_at is None else started_at
     minutes = SESSION_MINUTES if minutes is None else minutes
+    local = is_local_mode() if local is None else local
+    if local:
+        return {"session_minutes": minutes,
+                "started_at": int(started_at),
+                "expires_at": None,
+                "remaining_seconds": None,
+                "expired": False,
+                "local": True}
     expires_at = started_at + minutes * 60
     remaining = int(round(expires_at - now))
     return {"session_minutes": minutes,
             "started_at": int(started_at),
             "expires_at": int(expires_at),
             "remaining_seconds": max(0, remaining),
-            "expired": remaining <= 0}
+            "expired": remaining <= 0,
+            "local": False}
 
 
 def log_event(msg: str) -> None:
@@ -147,18 +233,170 @@ def scale_tap(x_frac: float, y_frac: float,
     return x, y
 
 
-def screen_png() -> bytes:
+def validate_png(data: bytes) -> tuple[int, int] | None:
+    """(width, height) if `data` is a PNG with a sane IHDR, else None.
+
+    Checks the 8-byte signature and the first chunk: length 13, type IHDR,
+    positive dimensions. A truncated/garbage screencap (device going
+    offline mid-frame) must never be served to the browser as an image.
+    """
+    if not data or len(data) < 33 or data[:8] != PNG_SIGNATURE:
+        return None
+    ihdr_len = struct.unpack(">I", data[8:12])[0]
+    if ihdr_len != 13 or data[12:16] != b"IHDR":
+        return None
+    width, height = struct.unpack(">II", data[16:24])
+    if not (0 < width <= 16384 and 0 < height <= 16384):
+        return None
+    return width, height
+
+
+def _load_pil_image():
+    """Pillow's Image module, or None when Pillow is not importable."""
+    try:
+        from PIL import Image
+        return Image
+    except Exception:
+        return None
+
+
+def _convert_frame_to_jpeg(png: bytes) -> bytes | None:
+    """Downscale to max width 540 + JPEG q70. None if Pillow unavailable.
+
+    Raises on a Pillow decode/encode failure; the caller then falls back
+    to serving the original PNG rather than no frame at all.
+    """
+    image_mod = _load_pil_image()
+    if image_mod is None:
+        return None
+    img = image_mod.open(io.BytesIO(png))
+    img.load()
+    if img.width > MAX_FRAME_WIDTH:
+        height = max(1, round(img.height * MAX_FRAME_WIDTH / img.width))
+        resample = getattr(image_mod, "LANCZOS", None)
+        if resample is None:  # very old Pillow
+            resample = image_mod.Resampling.LANCZOS
+        img = img.resize((MAX_FRAME_WIDTH, height), resample)
+    if img.mode != "RGB":
+        img = img.convert("RGB")
+    out = io.BytesIO()
+    img.save(out, format="JPEG", quality=JPEG_QUALITY)
+    jpeg = out.getvalue()
+    if jpeg[:2] != b"\xff\xd8":  # JPEG SOI marker; never serve junk
+        raise ValueError("JPEG encode produced invalid bytes")
+    return jpeg
+
+
+def _frame_snapshot() -> dict:
+    return {"data": _screen_cache.get("data") or b"",
+            "png": _screen_cache.get("png") or b"",
+            "format": _screen_cache.get("format"),
+            "ts": _screen_cache.get("ts") or 0.0,
+            "source_bytes": _screen_cache.get("source_bytes") or 0}
+
+
+def screen_info(now: float | None = None) -> dict:
+    """Frame status for /health and /session; never triggers a capture."""
+    now = time.time() if now is None else now
+    snap = _frame_snapshot()
+    with _lock:
+        error = _state["last_frame_error"]
+        count = _state["frame_count"]
+    return {"bytes": len(snap["data"]),
+            "format": snap["format"],
+            "age_seconds": (round(now - snap["ts"], 1)
+                            if snap["data"] and snap["ts"] else None),
+            "error": error,
+            "count": count,
+            "source_bytes": snap["source_bytes"]}
+
+
+def _record_frame_error(msg: str) -> None:
+    with _lock:
+        _state["last_frame_error"] = msg
+
+
+def _capture_frame() -> dict:
+    """One screencap -> validated, downscaled frame. Caller holds the lock."""
     now = time.time()
-    if now - _screen_cache["ts"] < SCREEN_CACHE_SECONDS and _screen_cache["png"]:
-        return _screen_cache["png"]
+    _screen_cache.update(attempt_ts=now)
     try:
         p = subprocess.run(["adb", "exec-out", "screencap", "-p"],
                            capture_output=True, timeout=20)
-        if p.returncode == 0 and p.stdout[:4] == b"\x89PNG":
-            _screen_cache.update(ts=now, png=p.stdout)
+    except Exception as e:  # adb missing / timeout: honest error, no crash
+        _record_frame_error(f"screencap failed: {e}")
+        return _frame_snapshot()
+    if p.returncode != 0:
+        detail = (p.stderr or b"").decode("utf-8", "replace").strip()
+        _record_frame_error(
+            f"screencap rc={p.returncode}" + (f": {detail[-200:]}" if detail else ""))
+        return _frame_snapshot()
+    png = p.stdout or b""
+    if validate_png(png) is None:
+        _record_frame_error(f"invalid PNG frame ({len(png)} bytes)")
+        return _frame_snapshot()
+    data, fmt = png, "png"
+    try:
+        jpeg = _convert_frame_to_jpeg(png)
     except Exception:
-        pass
-    return _screen_cache["png"]
+        jpeg = None  # Pillow present but failed: PNG fallback still works
+    if jpeg:
+        data, fmt = jpeg, "jpeg"
+    ts = time.time()
+    _screen_cache.update(ts=ts, attempt_ts=now, data=data, png=png,
+                         format=fmt, source_bytes=len(png))
+    with _lock:
+        _state.update(last_frame_bytes=len(data), last_frame_at=ts,
+                      last_frame_error="",
+                      frame_count=_state["frame_count"] + 1)
+    return _frame_snapshot()
+
+
+def get_frame() -> dict:
+    """Current frame snapshot, capturing at most once per cache window.
+
+    Single-flight: concurrent polls queue on _screen_lock and then reuse
+    the fresh cache instead of each spawning its own screencap. A failed
+    capture is also throttled to the same window so an offline device is
+    not hammered by every queued poll; the last good frame (if any) is
+    returned stale, with the error recorded in state/screen_info.
+    """
+    now = time.time()
+    if _screen_cache.get("data") \
+            and now - (_screen_cache.get("ts") or 0.0) < SCREEN_CACHE_SECONDS:
+        return _frame_snapshot()
+    with _screen_lock:
+        now = time.time()
+        if _screen_cache.get("data") \
+                and now - (_screen_cache.get("ts") or 0.0) < SCREEN_CACHE_SECONDS:
+            return _frame_snapshot()
+        if now - (_screen_cache.get("attempt_ts") or 0.0) < SCREEN_CACHE_SECONDS \
+                and (_screen_cache.get("attempt_ts") or 0.0):
+            return _frame_snapshot()  # just tried; don't stampede adb
+        return _capture_frame()
+
+
+def screen_png() -> bytes:
+    """Original PNG frame bytes (fallback endpoint / legacy callers)."""
+    frame = get_frame()
+    if frame["png"]:
+        return frame["png"]
+    return frame["data"] if frame["format"] == "png" else b""
+
+
+def screen_jpeg() -> bytes:
+    """Downscaled JPEG frame bytes, or b"" when only PNG is available."""
+    frame = get_frame()
+    return frame["data"] if frame["format"] == "jpeg" else b""
+
+
+def _reset_screen_cache() -> None:
+    """Clear cached frame + frame state (tests / fresh session)."""
+    _screen_cache.update(ts=0.0, attempt_ts=0.0, data=b"", bytes=b"",
+                         png=b"", format=None, source_bytes=0)
+    with _lock:
+        _state.update(last_frame_bytes=0, last_frame_at=None,
+                      last_frame_error="", frame_count=0)
 
 
 def do_tap(x_frac: float, y_frac: float) -> dict:
@@ -284,8 +522,7 @@ def session_info() -> dict:
     if dev["online"]:
         rc, pid = adb("shell", "pidof", _state["pkg"], timeout=10)
     w, h = device_size() if dev["online"] else _size_cache["size"]
-    frame_age = (round(time.time() - _screen_cache["ts"], 1)
-                 if _screen_cache["png"] else None)
+    screen = screen_info()
     with _lock:
         info = {"device": DEVICE_NAME, "android": ANDROID,
                 "resolution": f"{w}x{h}", "pkg": _state["pkg"],
@@ -295,8 +532,13 @@ def session_info() -> dict:
                 "device_online": dev["online"],
                 "device_state": dev["state"],
                 "device_error": dev["error"],
-                "frame_available": bool(_screen_cache["png"]),
-                "frame_age_seconds": frame_age,
+                "screen": screen,
+                "last_frame_bytes": _state["last_frame_bytes"],
+                "last_frame_at": _state["last_frame_at"],
+                "last_frame_error": _state["last_frame_error"],
+                "frame_count": _state["frame_count"],
+                "frame_available": bool(screen["bytes"]),
+                "frame_age_seconds": screen["age_seconds"],
                 "log": list(_state["log"][-50:])}
     info.update(session_timing())
     return info
@@ -313,6 +555,7 @@ header{background:#0a1626;color:#fff;padding:14px 20px}
 .phone img{width:100%;border-radius:26px;display:block;cursor:pointer;background:#000;min-height:300px}
 .panel{background:#fff;border:1px solid #dbe4ee;border-radius:12px;padding:16px;min-width:300px;flex:1}
 button{background:#33566e;color:#fff;border:0;border-radius:8px;padding:9px 14px;margin:3px;cursor:pointer}
+button:disabled{background:#8fa6ba;cursor:default;opacity:.85}
 input,select{padding:8px;border:1px solid #dbe4ee;border-radius:8px;width:95%}
 #log{font-family:monospace;font-size:12px;white-space:pre-wrap;max-height:260px;overflow:auto}
 .note{color:#63788f;font-size:13px}
@@ -350,9 +593,10 @@ input,select{padding:8px;border:1px solid #dbe4ee;border-radius:8px;width:95%}
 <li><b>Phone screen par tap karo</b> — wahi tap real mobile par jayega. Green circle + neeche status line confirm karegi ke tap gaya.</li>
 <li><b>Auto Explore</b> dabao to app khud chalega (200 events). Uske baad bhi manual tap/type open rehta hai.</li>
 <li>App login/secure screen par ruk jaye to <b>manual</b> tap + text type karke aage barho.</li>
-<li>Yeh link <b>temporary hai (55 minute)</b> aur jiske paas link hai wo mobile control kar sakta hai — <b>link kisi ko share mat karo</b>.</li>
+<li id=expiryNote>Yeh link <b>temporary hai (55 minute)</b> aur jiske paas link hai wo mobile control kar sakta hai — <b>link kisi ko share mat karo</b>.</li>
 <li>Screen ruk jaye to <b>Reconnect</b> dabao. Phir bhi na chale to Muse se naya link mango.</li>
 </ol>
+<button id=emulatorBtn disabled>Emulator status loading…</button>
 <button onclick=reconnect()>Reconnect</button>
 <h3>Manual control (tap the phone screen)</h3>
 <div id=status>Status: ready — screen par tap karo.</div>
@@ -379,10 +623,14 @@ Secure app block kare to khud tap/type karke aage barho.</p>
 const img=document.getElementById('screen'), statusEl=document.getElementById('status'),
  expiryEl=document.getElementById('expiry'), connEl=document.getElementById('conn');
 let remaining=null, sessionFails=0, screenFails=0, lastFrameAt=0, frameUrl=null, expired=false;
+let localMode=false, lastFrameBytes=0, lastFrameFormat='';
 const nowT=()=>new Date().toLocaleTimeString();
 function setStatus(m){statusEl.textContent='Status: '+m+' ('+nowT()+')'}
 function fmt(s){s=Math.max(0,s);return Math.floor(s/60)+'m '+String(s%60).padStart(2,'0')+'s'}
-setInterval(()=>{ if(remaining===null) return; remaining=Math.max(0,remaining-1);
+function fmtBytes(n){return n>=1024?Math.round(n/1024)+' KB':n+' B'}
+setInterval(()=>{ if(localMode){ expiryEl.textContent='Local mode — koi expiry nahi';
+   expiryEl.className=''; return; }
+ if(remaining===null) return; remaining=Math.max(0,remaining-1);
  expiryEl.textContent = remaining>0 ? 'Session baaki: '+fmt(remaining)+' — phir link expire ho jayega'
                                      : 'Session expired — Muse se naya link mango';
  expiryEl.className = remaining===0?'dead':(remaining<300?'warn':'');
@@ -390,17 +638,33 @@ setInterval(()=>{ if(remaining===null) return; remaining=Math.max(0,remaining-1)
  // server clock starts slightly before the tunnel/sleep, so 0 can precede
  // the real end by a few seconds.
 },1000);
-function showExpired(){ if(!expired){expired=true;
+function showExpired(){ if(localMode) return; // local: overlay kabhi nahi
+ if(!expired){expired=true;
  document.getElementById('expiredOverlay').style.display='block';} }
 function hideExpired(){ expired=false;
  document.getElementById('expiredOverlay').style.display='none'; }
+function showFrame(b,format){
+ const u=URL.createObjectURL(b);
+ img.src=u; if(frameUrl) URL.revokeObjectURL(frameUrl); frameUrl=u;
+ lastFrameAt=Date.now(); lastFrameBytes=b.size; lastFrameFormat=format;
+ screenFails=0;
+ document.getElementById('staleBanner').style.display='none';
+ connEl.textContent='connected · live screen har 0.5s refresh · frame '
+  +fmtBytes(b.size)+' '+format+' · age 0s';
+}
 async function pollScreen(){
  try{
-  const r=await fetch('/screen.png?t='+Date.now(),{cache:'no-store'});
-  if(r.ok){ const b=await r.blob(); const u=URL.createObjectURL(b);
-   img.src=u; if(frameUrl) URL.revokeObjectURL(frameUrl); frameUrl=u;
-   lastFrameAt=Date.now(); screenFails=0;
-   document.getElementById('staleBanner').style.display='none';
+  // Halka downscaled JPEG pehle; server par JPEG na ho (Pillow nahi /
+  // frame nahi) to 404/503 par PNG fallback.
+  let r=await fetch('/screen.jpg?t='+Date.now(),{cache:'no-store'});
+  let format='jpeg';
+  if(r.status===404||r.status===503){
+   r=await fetch('/screen.png?t='+Date.now(),{cache:'no-store'});
+   format='png';
+  }
+  if(r.ok){ const b=await r.blob();
+   if(b.size>0) showFrame(b,format);
+   else { screenFails++; markStale('screen frame khaali mila, retry ho raha hai…'); }
   } else { screenFails++; markStale('screen frame nahi mila (HTTP '+r.status+'), retry ho raha hai…'); }
  }catch(e){ screenFails++; markStale('screen connection fail, retry ho raha hai… ('+screenFails+')'); }
 }
@@ -414,8 +678,22 @@ async function pollSession(){
   const r=await fetch('/session?t='+Date.now(),{cache:'no-store'});
   if(!r.ok) throw new Error('HTTP '+r.status);
   const s=await r.json(); sessionFails=0; hideExpired();
-  remaining=s.remaining_seconds;
-  connEl.textContent='connected · live screen har 0.5s refresh';
+  localMode=!!s.local;
+  if(localMode){ remaining=null;
+   expiryEl.textContent='Local mode — koi expiry nahi'; expiryEl.className='';
+   document.getElementById('expiryNote').innerHTML=
+    '<b>Local mode — koi expiry nahi.</b> Yeh page tumhari apni machine par hai; phir bhi link kisi ko share mat karo.';
+  } else remaining=s.remaining_seconds;
+  const scr=s.screen||{};
+  const frameBytes=scr.bytes||lastFrameBytes, frameFormat=scr.format||lastFrameFormat;
+  connEl.textContent='connected · live screen har 0.5s refresh'
+   +(frameBytes?' · frame '+fmtBytes(frameBytes)+(frameFormat?' '+frameFormat:'')
+     +' · age '+(scr.age_seconds!==null&&scr.age_seconds!==undefined?scr.age_seconds+'s':'?'):'')
+   +(scr.error?' · frame error: '+scr.error:'');
+  const eb=document.getElementById('emulatorBtn');
+  eb.disabled=true;
+  eb.textContent=s.device_online?'Emulator chal raha hai'
+                                 :'Emulator offline — dynahook emulator chalao';
   const db=document.getElementById('deviceBanner');
   if(!s.device_online){ db.textContent='Device offline hai ('+(s.device_state||'unknown')+')'
     +(s.device_error?': '+s.device_error:'')+' — thoda wait karo ya Reconnect dabao.';
@@ -465,40 +743,117 @@ const auto=()=>post('/auto',{},'Auto Explore');
 
 
 class Handler(BaseHTTPRequestHandler):
+    # HTTP/1.1 + Content-Length on every response: keep-alive actually
+    # works through the tunnel instead of a fresh HTTP/1.0 connection
+    # (with an unframed body) for every 500 ms frame poll.
+    protocol_version = "HTTP/1.1"
+    timeout = 60  # idle keep-alive threads eventually release
+
     def log_message(self, *a):  # keep runner logs clean
         pass
 
-    def _send(self, code, body, ctype="application/json"):
+    def handle(self):
+        try:
+            super().handle()
+        except (TimeoutError, ConnectionResetError, BrokenPipeError):
+            self.close_connection = True  # idle keep-alive / tunnel dropped
+
+    def _send(self, code, body, ctype="application/json",
+              extra_headers=None, head_only=False):
         if isinstance(body, (dict, list)):
             body = json.dumps(body).encode()
         elif isinstance(body, str):
             body = body.encode()
-        self.send_response(code)
-        self.send_header("Content-Type", ctype)
-        self.send_header("Cache-Control", "no-store")
-        self.end_headers()
-        self.wfile.write(body)
+        elif body is None:
+            body = b""
+        try:
+            self.send_response(code)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Connection",
+                             "close" if self.close_connection else "keep-alive")
+            for name, value in (extra_headers or {}).items():
+                self.send_header(name, str(value))
+            self.end_headers()
+            if body and not head_only:
+                self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError):
+            self.close_connection = True  # browser/tunnel went away mid-frame
 
-    def do_GET(self):
-        if self.path.startswith("/screen.png"):
-            png = screen_png()
-            self._send(200 if png else 503, png or b"no frame", "image/png")
-        elif self.path.startswith("/session"):
-            self._send(200, session_info())
-        elif self.path.startswith("/health"):
+    def _send_frame(self, wanted: str, head_only=False):
+        """wanted: 'jpeg' or 'png'. 503 = no frame; 404 = format unavailable
+        (JPEG requested but Pillow missing, so the page falls back to PNG)."""
+        frame = get_frame()
+        info = screen_info()
+        headers = {"X-DynaHook-Frame-Format": frame["format"] or "none",
+                   "X-DynaHook-Frame-Bytes": info["bytes"],
+                   "X-DynaHook-Frame-Source-Bytes": info["source_bytes"],
+                   "X-DynaHook-Frame-Age-Seconds":
+                       "" if info["age_seconds"] is None else info["age_seconds"]}
+        if not frame["data"]:
+            self._send(503, {"ok": False, "error": info["error"] or "no frame",
+                             "screen": info},
+                       extra_headers=headers, head_only=head_only)
+        elif wanted == "jpeg" and frame["format"] != "jpeg":
+            self._send(404, {"ok": False,
+                             "error": "jpeg frame unavailable; use /screen.png",
+                             "screen": info},
+                       extra_headers=headers, head_only=head_only)
+        elif wanted == "jpeg":
+            self._send(200, frame["data"], "image/jpeg",
+                       extra_headers=headers, head_only=head_only)
+        else:
+            png = frame["png"] or (frame["data"]
+                                   if frame["format"] == "png" else b"")
+            if png:
+                self._send(200, png, "image/png",
+                           extra_headers=headers, head_only=head_only)
+            else:
+                self._send(404, {"ok": False,
+                                 "error": "png frame unavailable; use /screen.jpg",
+                                 "screen": info},
+                           extra_headers=headers, head_only=head_only)
+
+    def _handle_get(self, head_only=False):
+        path = self.path.split("?", 1)[0]
+        if path == "/screen.jpg":
+            self._send_frame("jpeg", head_only=head_only)
+        elif path == "/screen.png":
+            self._send_frame("png", head_only=head_only)
+        elif path == "/session":
+            self._send(200, session_info(), head_only=head_only)
+        elif path == "/health":
             dev = device_status()
             self._send(200, {"ok": True, "device_online": dev["online"],
                              "device_state": dev["state"],
-                             **session_timing()})
-        elif self.path in ("/", "/index.html") or self.path.startswith("/?"):
-            self._send(200, PAGE, "text/html; charset=utf-8")
+                             "device_error": dev["error"],
+                             "screen": screen_info(),
+                             **session_timing()}, head_only=head_only)
+        elif path in ("/", "/index.html"):
+            self._send(200, PAGE, "text/html; charset=utf-8",
+                       head_only=head_only)
         else:
-            self._send(404, {"error": "not found"})
+            self._send(404, {"error": "not found"}, head_only=head_only)
+
+    def do_GET(self):
+        self._handle_get()
+
+    def do_HEAD(self):
+        self._handle_get(head_only=True)
 
     def do_POST(self):
+        # Always consume the request body exactly, or the next request on
+        # this keep-alive connection would be parsed from leftover bytes.
         try:
-            n = int(self.headers.get("Content-Length", 0))
-            data = json.loads(self.rfile.read(n) or b"{}")
+            n = int(self.headers.get("Content-Length", 0) or 0)
+        except (TypeError, ValueError):
+            n = 0
+        raw = self.rfile.read(n) if n > 0 else b""
+        try:
+            data = json.loads(raw or b"{}")
+            if not isinstance(data, dict):
+                data = {}
         except Exception:
             data = {}
         routes = {
@@ -511,7 +866,7 @@ class Handler(BaseHTTPRequestHandler):
                                            str(data.get("pkg", ""))),
             "/inject": do_inject,
         }
-        fn = routes.get(self.path)
+        fn = routes.get(self.path.split("?", 1)[0])
         if not fn:
             self._send(404, {"error": "not found"})
             return
@@ -522,9 +877,13 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
+    mode = "local mode, no expiry" if is_local_mode() \
+        else f"{SESSION_MINUTES} min session"
     log_event(f"session server starting on :{PORT} ({DEVICE_NAME}, {ANDROID}, "
-              f"{SESSION_MINUTES} min session)")
-    ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
+              f"{mode})")
+    server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
+    server.daemon_threads = True
+    server.serve_forever()
 
 
 if __name__ == "__main__":
