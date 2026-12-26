@@ -120,6 +120,14 @@ def cmd_report(args):
     print((d / ("report.html" if args.format == "html" else "session.json")).read_text()[:4000])
     return 0
 
+def cmd_emulator(args):
+    """One command: doctor -> ensure AVD -> boot Pixel 5 Android 11 ->
+    install/inject APK -> local device-session console."""
+    from .emulator import run_console
+    return run_console(apk=args.apk, pkg=args.pkg, port=args.port,
+                       headless=args.headless, auto=args.auto,
+                       doctor_only=args.doctor)
+
 def cmd_serve(args):
     from .web import serve
     print(f"DynaHook dashboard on http://127.0.0.1:{args.port}")
@@ -195,6 +203,22 @@ def main(argv=None):
     re_.add_argument("--format", default="json", choices=["json","html"]); re_.set_defaults(fn=cmd_report)
     sv = sub.add_parser("serve"); sv.add_argument("--port", type=int, default=8765)
     sv.set_defaults(fn=cmd_serve)
+    em = sub.add_parser("emulator", help="boot Pixel 5 Android 11 emulator + "
+                        "local device console (one command)")
+    em.add_argument("--apk", help="APK file or http(s) URL to install + inject")
+    em.add_argument("--pkg", default="", help="package name (auto-detected "
+                    "from --apk when omitted)")
+    em.add_argument("--port", type=int, default=8765)
+    win = em.add_mutually_exclusive_group()
+    win.add_argument("--headless", action="store_true", default=False,
+                     help="no emulator window (console page is the screen)")
+    win.add_argument("--window", dest="headless", action="store_false",
+                     help="show the emulator window (default)")
+    em.add_argument("--auto", action="store_true",
+                    help="start auto-exploration after injection")
+    em.add_argument("--doctor", action="store_true",
+                    help="print emulator setup checks only, then exit")
+    em.set_defaults(fn=cmd_emulator)
     mn = sub.add_parser("manual", help="manual exploration control")
     mn.add_argument("action", choices=["tap", "swipe", "text", "key",
                                        "screenshot", "dump"])
