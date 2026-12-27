@@ -54,3 +54,25 @@ kabhi bhi; beech mein manual tap/key karoge to auto **pause** ho jayega
 fail ho to baqi steps skip with wajah; summary mein evidence (L1 sirf
 agent hello par) aur AMASA Index N/A (findings score nahi huay) sach
 likha aata hai. Events source-tagged rehte hain.
+
+## Rule-match screenshot evidence
+
+Screenshot tab liya jata hai jab vulnerability/rule match ho — har
+event par nahi. API Monitor event deterministic patterns se AM-xxx
+rules se match hota hai (maslan DES/ECB -> AM-002/AM-003, cleartext
+http:// -> AM-019, token in URL -> AM-028, WebView SSL proceed ->
+AM-065, sensitive log -> AM-032), ya evidence level barhe. Match par
+screenshot khud capture hokar finding ke sath attach hota hai:
+rule id, title/category, evidence level, source, timestamp, activity
+aur Roman Urdu explanation caption ke sath. Gallery mein
+"Rule-match screenshots" filter hai; Activity Tester screenshots alag
+labelled hain. Same rule + same activity par 60s cooldown hai taake
+duplicate screenshots gallery na bhar dein (finding phir bhi record
+hota hai, note ke sath). Report HTML/JSON mein
+"Findings — rule-match screenshot evidence" section har finding ko
+uske screenshot ke sath dikhata hai.
+
+Sach: pattern match candidate finding hai, confirmed vulnerability
+nahi — status mein likha hota hai ("runtime-observed" sirf asal
+agent-hook event par, warna "candidate — analyst verification
+needed"). Secret values event/finding text mein redact hoti hain.
