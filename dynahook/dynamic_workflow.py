@@ -15,6 +15,7 @@ Never claim Frida parity.
 """
 from __future__ import annotations
 
+import base64
 import html
 import json
 import re
@@ -177,8 +178,17 @@ def build_report(session: dict) -> dict:
     }
 
 
-def report_html(report: dict) -> str:
+def report_html(report: dict, shot_data: dict | None = None) -> str:
+    # Exported report must be standalone: embed screenshot PNGs as
+    # data URIs, otherwise /screenshot/<id>.png only works while the
+    # local console server is still running and breaks when the
+    # report is opened offline or sent to a supervisor.
     esc = lambda v: html.escape(str(v if v is not None else ""))
+    def img_src(sh):
+        png = (shot_data or {}).get(sh.get("id")) or (shot_data or {}).get(str(sh.get("id")))
+        if png:
+            return "data:image/png;base64," + base64.b64encode(png).decode()
+        return sh.get("url") or ""
     steps = "".join(
         f"<li>{esc(s['label'])} — <b>{esc(s['state'])}</b></li>"
         for s in report.get("workflow_steps", []))
@@ -198,9 +208,10 @@ def report_html(report: dict) -> str:
     for f in report.get("findings", []) or []:
         sh = shots_by_id.get(f.get("screenshot_id")) or {}
         ex = sh.get("explanation") or {}
-        img = (f"<br><img src='{esc(sh.get('url'))}' "
+        src = img_src(sh)
+        img = (f"<br><img src='{esc(src)}' "
                f"style='max-width:270px;border:1px solid #dbe4ee'>"
-               if sh.get("url") else "<br><i>screenshot nahi hai "
+               if src else "<br><i>screenshot nahi hai "
                "(cooldown duplicate ya capture fail)</i>")
         finds += (f"<div style='margin:12px 0'><b>{esc(f.get('rule_id'))}"
                   f" — {esc(f.get('title'))}</b> · {esc(f.get('category'))}"
@@ -213,7 +224,7 @@ def report_html(report: dict) -> str:
     shots = ""
     for sh in report.get("screenshots", []) or []:
         ex = sh.get("explanation") or {}
-        shots += (f"<div style='margin:12px 0'><img src='{esc(sh.get('url'))}' "
+        shots += (f"<div style='margin:12px 0'><img src='{esc(img_src(sh))}' "
                   f"style='max-width:270px;border:1px solid #dbe4ee'>"
                   f"<p><b>[{esc(sh.get('kind') or sh.get('step'))}] "
                   f"{esc(sh.get('label'))}</b> · {esc(sh.get('ts'))}<br>"

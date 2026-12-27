@@ -15,7 +15,7 @@ Manual actions are logged as events with source="user".
 from __future__ import annotations
 import enum, subprocess, time
 
-from ..device import adb
+from ..device import adb, find_adb
 from ..events import Event
 from ..guard import SIGNALS
 
@@ -179,12 +179,15 @@ def key(name, control=None):
 
 def screenshot(path, control=None):
     """Capture PNG via exec-out (binary-safe). Returns path."""
-    import shutil
-    exe = shutil.which("adb")
+    exe = find_adb()
     if not exe:
-        raise RuntimeError("adb not found on PATH (install Android platform-tools)")
-    p = subprocess.run([exe, *screenshot_command()],
-                       capture_output=True, timeout=30)
+        raise RuntimeError("adb not found (install Android platform-tools, "
+                           "or set ANDROID_SDK_ROOT)")
+    try:
+        p = subprocess.run([exe, *screenshot_command()],
+                           capture_output=True, timeout=30)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError("screencap timed out after 30s")
     if p.returncode != 0 or not p.stdout.startswith(b"\x89PNG"):
         raise RuntimeError("screencap failed: " +
                            p.stderr.decode(errors="replace")[:300])

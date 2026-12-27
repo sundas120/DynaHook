@@ -1,11 +1,11 @@
 """dynahook CLI (section 4 parity targets; honest not-implemented errors)."""
 from __future__ import annotations
-import argparse, json, pathlib, sys, time, uuid
+import argparse, json, pathlib, sys, time, uuid, zipfile
 
 from . import __version__
 from .apk import apk_info
 from .coverage import coverage
-from .device import adb, doctor
+from .device import adb, doctor, find_adb
 from .evidence import evaluate_all
 from .findings import load_findings
 from .guard import classify
@@ -157,6 +157,8 @@ def cmd_run_all(args):
     elif args.apk:
         # local APK: activity tester /tmp/session.apk se parhta hai
         import shutil as _sh
+        if not pathlib.Path(args.apk).is_file():
+            print(f"APK not found: {args.apk}"); return 1
         _sh.copyfile(args.apk, "/tmp/session.apk")
         if not pkg:
             try:
@@ -194,7 +196,10 @@ def cmd_run_all(args):
     report = build_report(srv.session_info())
     (out / "dynahook-dynamic-report.json").write_text(
         json.dumps(report, indent=2, default=str))
-    (out / "dynahook-dynamic-report.html").write_text(report_html(report))
+    # Embed screenshots as data URIs so the exported file is standalone
+    # (same as the console /report.html endpoint).
+    (out / "dynahook-dynamic-report.html").write_text(
+        report_html(report, dict(srv._state.get("shot_data") or {})))
     print(f"Report -> {out}/dynahook-dynamic-report.html (+ .json)")
     return 0 if summary.get("failed", 1) == 0 and not summary.get("stopped") else 1
 
@@ -257,7 +262,7 @@ def cmd_activity_test(args):
         return 1
     import subprocess, pathlib as _pl
     import shutil as _sh
-    adb_path = lambda: _sh.which('adb')
+    adb_path = find_adb
     outdir = _pl.Path(args.out); outdir.mkdir(parents=True, exist_ok=True)
     def adb_fn(*a, timeout=30):
         pth = adb_path()
@@ -378,7 +383,16 @@ def main(argv=None):
     ra.add_argument("--out", default="run-all-output")
     ra.set_defaults(fn=cmd_run_all)
     args = ap.parse_args(argv)
-    return args.fn(args)
+    try:
+        return args.fn(args)
+    except FileNotFoundError as e:
+        print(f"error: file not found: {e.filename or e}")
+        return 1
+    except (OSError, ValueError, zipfile.BadZipFile) as e:
+        # e.g. corrupt/non-ZIP APK:
+        # a clear one-line error, not a traceback, for user input.
+        print(f"error: {e}")
+        return 1
 
 if __name__ == "__main__":
     sys.exit(main())

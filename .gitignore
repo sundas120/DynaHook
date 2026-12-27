@@ -5,3 +5,4 @@ sessions/
 agent/build/
 dist/
 .venv/
+benchmarks/real100/cache/

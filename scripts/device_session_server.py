@@ -894,7 +894,17 @@ def take_screenshot(label: str = "manual", step: str = "manual",
             "url": f"/screenshot/{sid}.png", "explanation": explanation}
     with _lock:
         _state["screenshots"].append(meta)
-        _state["screenshots"] = _state["screenshots"][-60:]
+        shots = _state["screenshots"]
+        if len(shots) > 60:
+            # Rule-match screenshots are finding evidence: never let
+            # Activity Tester/manual shots evict them from the report.
+            evidence = [sh for sh in shots if sh.get("kind") == "rule-match"]
+            others = [sh for sh in shots if sh.get("kind") != "rule-match"]
+            keep = (evidence[-60:] + others[-(60 - min(len(evidence), 60)):]) if len(evidence) < 60 else evidence[-60:]
+            keep_ids = {sh["id"] for sh in keep}
+            _state["screenshots"] = [sh for sh in shots if sh["id"] in keep_ids]
+            _state["shot_data"] = {i: d for i, d in _state["shot_data"].items()
+                                   if i in keep_ids}
     record_event("ui", "adb-observed",
                  f"screenshot {sid} [{kind}]: "
                  f"{explanation.get('caption', label)}", _capture=False)
@@ -1694,7 +1704,7 @@ class Handler(BaseHTTPRequestHandler):
                     "attachment; filename=dynahook-dynamic-report.json"},
                     head_only=head_only)
             else:
-                self._send(200, report_html(report) if report_html else "",
+                self._send(200, report_html(report, dict(_state["shot_data"])) if report_html else "",
                            "text/html; charset=utf-8", extra_headers={
                     "Content-Disposition":
                     "attachment; filename=dynahook-dynamic-report.html"},

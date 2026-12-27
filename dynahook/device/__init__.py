@@ -1,24 +1,53 @@
 """adb wrapper + doctor (P0). All subprocess, no shell."""
 from __future__ import annotations
-import os, shutil, subprocess
+import os, pathlib, shutil, subprocess
+
+def find_adb(env=None, home=None):
+    """Locate adb on PATH or in a standard Android SDK layout.
+
+    `dynahook emulator --doctor` and the console server already search
+    SDK roots; plain `doctor`/`devices` used PATH only, so the same
+    machine reported adb OK in one command and "adb not found" in
+    another. Search order matches dynahook.emulator.find_sdk.
+    """
+    env = os.environ if env is None else env
+    home = pathlib.Path.home() if home is None else pathlib.Path(home)
+    roots = []
+    for var in ("ANDROID_SDK_ROOT", "ANDROID_HOME"):
+        if env.get(var):
+            roots.append(pathlib.Path(env[var]).expanduser())
+    roots += [home / "Android" / "Sdk", home / "workspace" / "android-sdk",
+              pathlib.Path("/opt/android-sdk")]
+    for root in roots:
+        cand = root / "platform-tools" / "adb"
+        if cand.is_file() and os.access(cand, os.X_OK):
+            return str(cand)
+    return shutil.which("adb")
 
 def adb(*args, timeout=30):
-    exe = shutil.which("adb")
+    exe = find_adb()
     if not exe:
-        return None, "adb not found on PATH (install Android platform-tools)"
-    p = subprocess.run([exe, *args], capture_output=True, text=True, timeout=timeout)
+        return None, "adb not found (install Android platform-tools, or set ANDROID_SDK_ROOT)"
+    try:
+        p = subprocess.run([exe, *args], capture_output=True, text=True,
+                           timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return None, f"adb {' '.join(args)} timed out after {timeout}s"
+    except OSError as e:
+        return None, f"adb failed to start: {e}"
     return p, (p.stdout + p.stderr).strip()
 
 def doctor():
     checks = []
     def add(name, ok, fix):
         checks.append({"check": name, "ok": bool(ok), "fix": "" if ok else fix})
-    add("adb", shutil.which("adb"), "Install Android SDK platform-tools and add to PATH")
+    adb_exe = find_adb()
+    add("adb", adb_exe, "Install Android SDK platform-tools (./install.sh --with-emulator) or set ANDROID_SDK_ROOT")
     add("cmake", shutil.which("cmake"), "Install CMake 3.22+")
     ndk = os.environ.get("ANDROID_NDK_HOME") or os.environ.get("ANDROID_NDK_ROOT")
     add("ndk", ndk and os.path.isdir(ndk),
         "Install pinned NDK r26 and set ANDROID_NDK_HOME")
-    p, out = adb("devices") if shutil.which("adb") else (None, "")
+    p, out = adb("devices") if adb_exe else (None, "")
     devices = [l for l in out.splitlines()[1:] if "\tdevice" in l] if out else []
     add("emulator/device", devices,
         "Start Android 11 (API 30) x86_64 Google APIs AVD (userdebug)")

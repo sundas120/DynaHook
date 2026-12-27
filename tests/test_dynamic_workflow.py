@@ -346,3 +346,17 @@ def test_report_findings_with_rule_match_screenshot():
     assert "AM-003" in page and "/screenshot/9.png" in page
     assert "[activity-tester]" in page and "[rule-match]" in page
     json.dumps(report)
+
+
+def test_report_html_embeds_screenshots_standalone():
+    png = b"\x89PNG\r\n\x1a\nfake-png"
+    report = build_report({
+        "pkg": "x.y", "hello": True,
+        "screenshots": [{"id": 7, "kind": "rule-match", "label": "AM-003",
+                         "step": "rule-match", "url": "/screenshot/7.png",
+                         "explanation": {"caption": "Rule match howa"}}],
+        "findings": [{"rule_id": "AM-003", "title": "ECB",
+                      "screenshot_id": 7}]})
+    page = report_html(report, {7: png})
+    assert "data:image/png;base64," in page
+    assert "/screenshot/7.png" not in page  # works offline / sent on
