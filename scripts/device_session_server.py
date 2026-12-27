@@ -42,7 +42,8 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 try:
     from dynahook.dynamic_workflow import (
-        API_MODULES, build_report, classify_module, exported_activities,
+        API_MODULES, build_report, classify_module, explain_screenshot,
+        exported_activities, parse_current_activity, parse_ui_dump,
         report_html, run_activity_tester, run_all_sequence,
         summarize_events, workflow_status)
 except Exception:  # server still runs standalone; workflow extras off
@@ -51,6 +52,7 @@ except Exception:  # server still runs standalone; workflow extras off
     build_report = report_html = run_activity_tester = None
     run_all_sequence = summarize_events = None
     exported_activities = lambda m: list(m.get("activities", []))
+    explain_screenshot = parse_ui_dump = parse_current_activity = None
     classify_module = lambda t: "system"
     workflow_status = lambda **kw: []
 
@@ -729,23 +731,57 @@ def do_inject() -> dict:
     return {"ok": hello is not None, "pid": out.strip(), "hello": hello}
 
 
-def take_screenshot(label: str = "manual") -> dict:
-    """Capture current frame into the gallery (MobSF-style screenshots)."""
+def _ui_snapshot() -> tuple[str, dict]:
+    """(current activity, parsed UI) via uiautomator dump. Fail-soft:
+    explanation phir bhi banti hai, sirf UI texts kam hote hain."""
+    activity, ui = "", {"texts": [], "buttons": [], "inputs": [],
+                        "elements": 0}
+    try:
+        rc, out = adb("shell", "dumpsys", "window", "windows", timeout=15)
+        if parse_current_activity:
+            activity = parse_current_activity(out)
+        adb("shell", "uiautomator", "dump",
+            "/sdcard/dynahook_window_dump.xml", timeout=20)
+        rc, xml = adb("shell", "cat", "/sdcard/dynahook_window_dump.xml",
+                      timeout=15)
+        if rc == 0 and parse_ui_dump:
+            ui = parse_ui_dump(xml)
+    except Exception:
+        pass
+    return activity, ui
+
+
+def take_screenshot(label: str = "manual", step: str = "manual",
+                    activity: str = "") -> dict:
+    """Capture frame into gallery + auto explanation (deterministic,
+    no LLM/ML): activity, step, visible UI, evidence, next check."""
     frame = get_frame()
     png = frame.get("png") or (frame.get("data")
                                if frame.get("format") == "png" else b"")
     if not png:
         return {"ok": False, "error": "no frame yet — emulator online hai?"}
+    cur_activity, ui = _ui_snapshot()
+    activity = activity or cur_activity
+    ts = time.strftime("%H:%M:%S")
     with _lock:
         _state["shot_seq"] += 1
         sid = _state["shot_seq"]
         _state["shot_data"][sid] = png
-        meta = {"id": sid, "label": label,
-                "ts": time.strftime("%H:%M:%S"), "bytes": len(png),
-                "url": f"/screenshot/{sid}.png"}
+        evidence = "L1" if _state["hello"] else "L0"
+        pkg = _state["pkg"]
+        findings = _state.get("findings") or []
+    explanation = (explain_screenshot(
+        label=label, step=step, activity=activity, pkg=pkg, ts=ts, ui=ui,
+        evidence_level=evidence, findings=findings)
+        if explain_screenshot else {"caption": label})
+    meta = {"id": sid, "label": label, "step": step,
+            "activity": activity, "ts": ts, "bytes": len(png),
+            "url": f"/screenshot/{sid}.png", "explanation": explanation}
+    with _lock:
         _state["screenshots"].append(meta)
         _state["screenshots"] = _state["screenshots"][-60:]
-    record_event("ui", "adb-observed", f"screenshot {sid}: {label}")
+    record_event("ui", "adb-observed",
+                 f"screenshot {sid}: {explanation.get('caption', label)}")
     return {"ok": True, "screenshot": meta}
 
 
@@ -767,7 +803,8 @@ def _run_activity_tester_sync(pkg: str) -> dict:
             should_stop=_run_all_stop.is_set,
             wait_if_paused=_wait_if_paused,
             screenshot_fn=lambda act: (take_screenshot(
-                f"activity: {act.rsplit('.', 1)[-1]}")
+                f"activity: {act.rsplit('.', 1)[-1]}",
+                step="activity-tester", activity=act)
                 .get("screenshot") or {}).get("id"),
             on_event=lambda row: record_event(
                 "activity", "activity-tester",
@@ -879,7 +916,7 @@ def _run_all_thread(apk_url: str, pkg: str) -> None:
                           "(source-tagged, agent-hook sirf asal hello)"}
 
     def cb_shot():
-        r = take_screenshot("run-all final")
+        r = take_screenshot("run-all final", step="run-all")
         return {"ok": r.get("ok", False), "screenshot": r.get("screenshot"),
                 "detail": "screenshot gallery mein save" if r.get("ok")
                 else r.get("error", "screenshot fail")}
@@ -1176,7 +1213,7 @@ Findings score honay tak Index <b>N/A</b> rahega, zero nahi. EPSS/LEV determinis
 <b>adb-observed/user/trigger/activity-tester</b> = bahar se dekha gaya.
 Crypto/network/storage/webview hook specs tayyar hain, on-device proof P2/P3 pending hai.</p>
 <div id=log>events loading…</div></div>
-<div class=card><h3>6 · Screenshots gallery</h3><div class=gal id=gallery>
+<div class=card><h3>6 · Screenshots gallery — auto explanation</h3><div class=gal id=gallery>
 <p class=note>Abhi koi screenshot nahi — Screenshot ya Activity Tester dabao.</p></div></div>
 <div class=card><h3>Kaise use karein / How to use</h3>
 <ol>
@@ -1383,6 +1420,17 @@ const runAll=()=>{
  post('/run-all',{apk_url:url,pkg:pkg},'Run All Tests')};
 const runAllStop=()=>post('/run-all/stop',{},'Run All Stop');
 const runAllResume=()=>post('/run-all/resume',{},'Run All Resume');
+function renderGallery(shots){
+ const g=document.getElementById('gallery');
+ if(!shots||!shots.length){g.innerHTML='<p class=note>Abhi koi screenshot nahi — Screenshot, Activity Tester ya Run All dabao. Har screenshot ke neeche auto explanation aayegi.</p>';return;}
+ g.innerHTML=shots.slice().reverse().map(sh=>{const ex=sh.explanation||{};
+  return '<figure style="margin:0 0 14px"><img src="'+esc(sh.url)+'" style="max-width:220px;border:1px solid #dbe4ee;border-radius:8px">'
+  +'<figcaption class=note><b>'+esc(sh.label)+'</b> · '+esc(sh.ts)+'<br>'
+  +esc(ex.caption||'explanation nahi hai')
+  +'<br><small>Activity: '+esc(ex.activity||sh.activity||'-')+' · Step: '+esc(ex.step||sh.step||'-')
+  +' · Evidence: '+esc(ex.evidence_level||'-')
+  +(ex.next_checks&&ex.next_checks.length?'<br>Next check: '+esc(ex.next_checks.join('; ')):'')
+  +'</small></figcaption></figure>'}).join('');}
 function renderEvents(){const f=document.getElementById('evfilter').value;
  const evs=(window._events||[]).filter(e=>!f||e.module===f).slice(-80).reverse();
  document.getElementById('evbody').innerHTML=evs.length?evs.map(e=>

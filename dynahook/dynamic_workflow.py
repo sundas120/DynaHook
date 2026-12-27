@@ -17,7 +17,9 @@ from __future__ import annotations
 
 import html
 import json
+import re
 import time
+import xml.etree.ElementTree as ET
 
 WORKFLOW_STEPS = [
     ("connect", "1 · Connect", "Emulator connect karo"),
@@ -182,6 +184,17 @@ def report_html(report: dict) -> str:
         acts += (f"<tr><td>{esc(r.get('activity'))}</td>"
                  f"<td>{'started' if r.get('started') else 'failed'}</td>"
                  f"<td>{esc(r.get('error'))}</td></tr>")
+    shots = ""
+    for sh in report.get("screenshots", []) or []:
+        ex = sh.get("explanation") or {}
+        shots += (f"<div style='margin:12px 0'><img src='{esc(sh.get('url'))}' "
+                  f"style='max-width:270px;border:1px solid #dbe4ee'>"
+                  f"<p><b>{esc(sh.get('label'))}</b> · {esc(sh.get('ts'))}<br>"
+                  f"{esc(ex.get('caption') or 'explanation nahi hai')}<br>"
+                  f"<small>Activity: {esc(ex.get('activity'))} · Step: "
+                  f"{esc(ex.get('step'))} · Evidence: "
+                  f"{esc(ex.get('evidence_level'))} · Next: "
+                  f"{esc('; '.join(ex.get('next_checks') or []))}</small></p></div>")
     limits = "".join(f"<li>{esc(x)}</li>" for x in report["honest_limits"])
     return f"""<!doctype html><html><head><meta charset=utf-8>
 <title>DynaHook Dynamic Report — {esc(report.get('pkg'))}</title>
@@ -198,8 +211,128 @@ Generated: {esc(report['generated_at'])} · Device: {esc(report.get('device'))}
 <th>Error</th></tr>{acts or '<tr><td colspan=3>not run</td></tr>'}</table>
 <h2>API Monitor events</h2><table><tr><th>Time</th><th>Module</th>
 <th>Source</th><th>Detail</th></tr>{events}</table>
-<h2>Honest limits</h2><ul>{limits}</ul>
+<h2>Screenshots — auto explanation</h2>{shots or '<p>koi screenshot nahi</p>'}<h2>Honest limits</h2><ul>{limits}</ul>
 </body></html>"""
+
+
+# ---- Screenshot explanation: screenshot khud explain hoga ---------------
+# Deterministic rule-based captions (no LLM/ML in product): activity +
+# step + uiautomator UI elements + evidence + related rule hints +
+# next check for the tester. Roman Urdu + English.
+_RULE_HINTS = [
+    (("login", "password", "otp", "sign in", "username"),
+     "AUTH", "login/auth screen — credentials storage aur session check karo"),
+    (("webview", "http://", "https://", "url"),
+     "NETWORK/WEBVIEW", "WebView/URL — cleartext, SSL error handling check karo"),
+    (("ssl", "certificate", "tls", "pinning"),
+     "NETWORK", "TLS screen — certificate validation/pinning check karo"),
+    (("storage", "file", "database", "sqlite", "shared"),
+     "STORAGE", "storage screen — sensitive data kahan save hota hai check karo"),
+    (("crypto", "encrypt", "cipher", "key"),
+     "CRYPTO", "crypto screen — algorithm/key/IV check karo"),
+    (("root", "frida", "debug", "tamper"),
+     "RESILIENCE", "root/debug detection — bypass resistance check karo"),
+    (("permission", "camera", "location", "microphone", "contacts"),
+     "PRIVACY", "permission screen — data kyun manga ja raha hai check karo"),
+]
+_STEP_UR = {"activity-tester": "Activity Tester ne ye activity kholi",
+            "auto": "Auto Explore ke doran ye screen aayi",
+            "run-all": "Run All Tests ke aakhir ki screen hai",
+            "manual": "Tester ne manual screenshot liya"}
+
+
+def parse_ui_dump(xml_text: str, limit: int = 12) -> dict:
+    """uiautomator dump XML -> visible texts/buttons/inputs. Pure."""
+    texts, buttons, inputs = [], [], []
+    if not xml_text:
+        return {"texts": [], "buttons": [], "inputs": [], "elements": 0}
+    try:
+        root = ET.fromstring(xml_text)
+    except Exception:
+        # dump may have log lines before XML; retry from first '<'
+        i = xml_text.find("<")
+        if i < 0:
+            return {"texts": [], "buttons": [], "inputs": [], "elements": 0}
+        try:
+            root = ET.fromstring(xml_text[i:])
+        except Exception:
+            return {"texts": [], "buttons": [], "inputs": [], "elements": 0}
+    count = 0
+    for node in root.iter("node"):
+        count += 1
+        text = (node.get("text") or "").strip()
+        desc = (node.get("content-desc") or "").strip()
+        cls = node.get("class") or ""
+        label = text or desc
+        if not label:
+            continue
+        if "EditText" in cls:
+            if label not in inputs: inputs.append(label[:60])
+        elif "Button" in cls or node.get("clickable") == "true":
+            if label not in buttons: buttons.append(label[:60])
+        elif label not in texts:
+            texts.append(label[:60])
+    return {"texts": texts[:limit], "buttons": buttons[:limit],
+            "inputs": inputs[:limit], "elements": count}
+
+
+def parse_current_activity(dumpsys_text: str) -> str:
+    """dumpsys window/activity output -> pkg/Activity or ''. Pure."""
+    m = re.search(r"mCurrentFocus=Window\{[^}]*? ([\w.]+)/([\w.$]+)",
+                  dumpsys_text or "")
+    if not m:
+        m = re.search(r"topResumedActivity=ActivityRecord\{[^}]*? "
+                      r"([\w.]+)/([\w.$]+)", dumpsys_text or "")
+    return f"{m.group(1)}/{m.group(2)}" if m else ""
+
+
+def explain_screenshot(*, label="manual", step="manual", activity="",
+                       pkg="", ts="", ui=None, evidence_level="L0",
+                       findings=None) -> dict:
+    """Deterministic caption for one screenshot. No LLM/ML: rules over
+    activity name + visible UI text only. Never invents a finding —
+    related_rules are check-hints, labelled as such."""
+    ui = ui or {"texts": [], "buttons": [], "inputs": [], "elements": 0}
+    visible = ui.get("texts", []) + ui.get("buttons", []) + ui.get("inputs", [])
+    hay = " ".join([label, activity] + visible).lower()
+    hints, next_checks = [], []
+    for words, rule, check in _RULE_HINTS:
+        if any(w in hay for w in words):
+            hints.append(rule)
+            if check not in next_checks: next_checks.append(check)
+    if ui.get("inputs"):
+        next_checks.append("input fields hain — test data daal kar submit "
+                           "karo, phir storage/network events dekho")
+    if not next_checks:
+        next_checks.append("screen par tap karke aage barho, API Monitor "
+                           "events aur evidence level dekho")
+    related = [f for f in (findings or [])
+               if any(h.split("/")[0].lower() in str(f).lower()
+                      for h in hints)][:5]
+    act_short = (activity or label).rsplit("/", 1)[-1].rsplit(".", 1)[-1]
+    step_ur = _STEP_UR.get(step, _STEP_UR["manual"])
+    caption = (f"{step_ur}: {act_short} screen hai"
+               + (f" ({pkg})" if pkg else "")
+               + (f", {ts} par li gayi" if ts else "") + ".")
+    if visible:
+        caption += " Screen par dikh raha hai: " + ", ".join(
+            f'"{v}"' for v in visible[:6]) + "."
+    else:
+        caption += (" UI elements dump se nahi mile — sirf activity/step "
+                    "ki bunyaad par explanation hai.")
+    caption += f" Evidence level {evidence_level} hai."
+    if hints:
+        caption += (" Related rule hints (confirmed finding nahi): "
+                    + ", ".join(hints) + ".")
+    caption += " Next check: " + next_checks[0] + "."
+    return {"caption": caption, "activity": activity, "step": step,
+            "package": pkg, "timestamp": ts, "ui": ui,
+            "visible_texts": visible[:12],
+            "evidence_level": evidence_level,
+            "related_rule_hints": hints,
+            "related_findings": related,
+            "next_checks": next_checks,
+            "explained_by": "DynaHook deterministic rules (no LLM/ML)"}
 
 
 # ---- Run All: saaray tests auto, aik aik dabana nahi -------------------

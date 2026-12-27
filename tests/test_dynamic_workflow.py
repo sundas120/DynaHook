@@ -159,3 +159,53 @@ def test_server_run_all_surface_and_manual_takeover():
     assert srv.do_run_all_resume()["ok"]
     assert srv._state["run_all"]["paused"] is False
     srv._state["run_all"]["running"] = False
+
+
+def test_screenshot_explanation_deterministic():
+    from dynahook.dynamic_workflow import (explain_screenshot,
+                                           parse_current_activity,
+                                           parse_ui_dump)
+    xml = ('<hierarchy>'
+           '<node class="android.widget.TextView" text="Login"/>'
+           '<node class="android.widget.EditText" text="Password"/>'
+           '<node class="android.widget.Button" text="Sign in" '
+           'clickable="true"/></hierarchy>')
+    ui = parse_ui_dump(xml)
+    assert ui["texts"] == ["Login"] and ui["buttons"] == ["Sign in"]
+    assert ui["inputs"] == ["Password"]
+    ex = explain_screenshot(
+        label="activity: LoginActivity", step="activity-tester",
+        activity="owasp.sat.agoat/.LoginActivity", pkg="owasp.sat.agoat",
+        ts="13:10:00", ui=ui, evidence_level="L1")
+    assert "Activity Tester" in ex["caption"]
+    assert "LoginActivity" in ex["caption"] and '"Sign in"' in ex["caption"]
+    assert "Evidence level L1" in ex["caption"]
+    assert ex["related_rule_hints"] == ["AUTH"]
+    assert "confirmed finding nahi" in ex["caption"]
+    assert ex["next_checks"] and "no LLM/ML" in ex["explained_by"]
+    # no UI dump -> honest, still explained
+    ex2 = explain_screenshot(label="manual", step="manual")
+    assert "UI elements dump se nahi mile" in ex2["caption"]
+    assert parse_current_activity(
+        "mCurrentFocus=Window{abc u0 com.x/com.x.MainActivity}"
+    ) == "com.x/com.x.MainActivity"
+    assert parse_ui_dump("garbage")["elements"] == 0
+
+
+def test_report_includes_screenshot_explanations():
+    from dynahook.dynamic_workflow import explain_screenshot
+    ex = explain_screenshot(label="run-all final", step="run-all",
+                            activity="com.x/.Main", pkg="com.x",
+                            ts="13:11:00", evidence_level="L0")
+    session = {"device": "Pixel 5", "android": "Android 11",
+               "pkg": "com.x", "pid": "", "hello": None,
+               "workflow_steps": [], "events": [],
+               "activity_test": None,
+               "screenshots": [{"id": 1, "label": "run-all final",
+                                "ts": "13:11:00", "url": "/screenshot/1.png",
+                                "explanation": ex}]}
+    report = build_report(session)
+    assert report["screenshots"][0]["explanation"]["caption"] == ex["caption"]
+    page = report_html(report)
+    assert "Screenshots — auto explanation" in page
+    assert ex["caption"] in page and "/screenshot/1.png" in page
