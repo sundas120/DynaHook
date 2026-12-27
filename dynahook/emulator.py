@@ -987,7 +987,7 @@ def choose_console_port(preferred=8765, attempts=20):
     return None
 
 
-def run_console(apk=None, pkg=None, port=8765, headless=False, auto=False,
+def run_console(apk=None, pkg=None, port=8765, headless=False, auto=False, run_all=False,
                 doctor_only=False, software=False, ram=None, cores=None,
                 setup=False):
     """The one command: resources setup -> doctor gate -> ensure AVD ->
@@ -1132,7 +1132,15 @@ def run_console(apk=None, pkg=None, port=8765, headless=False, auto=False,
             f"local console started by dynahook emulator "
             f"(pkg={pkg or '-'}, hello={bool(hello)}, adb={sdk.get('adb')}, online={online}, boot_error={boot_error or '-'})")
 
-    if auto:
+    if run_all:
+        if hasattr(server, "do_run_all"):
+            apk_url = apk if apk and re.match(r"https?://", apk) else ""
+            print(f"Run All: {server.do_run_all(apk_url, pkg or '')}")
+            print("Saaray tests auto sequence mein chal rahe hain; "
+                  "console par progress, Stop aur manual takeover hai.")
+        else:
+            print("WARNING: session server mein Run All nahi mila.")
+    elif auto:
         if pkg and hasattr(server, "do_auto"):
             # do_auto() spawns its own exploration thread and keeps
             # manual control open during/after it.
