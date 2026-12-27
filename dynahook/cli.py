@@ -341,9 +341,11 @@ def main(argv=None):
                     help="print emulator setup checks only, then exit")
     em.add_argument("--ram", default=None,
                     help="emulator RAM: 4096 / 4096MB / 4GB / 4 "
-                         "(minimum 3 GB, saved to ~/.dynahook/config.json)")
+                         "(minimum 2 GB, recommended 3 GB, max user ki marzi; "
+                         "saved to ~/.dynahook/config.json)")
     em.add_argument("--cores", default=None,
-                    help="emulator CPU cores (minimum 2, saved to "
+                    help="emulator CPU cores (minimum 1, recommended 2, "
+                         "max user ki marzi; saved to "
                          "~/.dynahook/config.json)")
     em.add_argument("--setup", action="store_true",
                     help="RAM/cores setup prompt dobara chalao "
