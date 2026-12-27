@@ -209,3 +209,140 @@ def test_report_includes_screenshot_explanations():
     page = report_html(report)
     assert "Screenshots — auto explanation" in page
     assert ex["caption"] in page and "/screenshot/1.png" in page
+
+
+def test_rule_match_only_strong_signals_and_redaction():
+    from dynahook.dynamic_workflow import match_event_to_rules
+    hits = match_event_to_rules(
+        {"detail": "Cipher.getInstance DES/ECB/PKCS5Padding",
+         "source": "agent-hook", "module": "crypto"})
+    assert [h["rule_id"] for h in hits] == ["AM-002", "AM-003"]
+    assert hits[0]["status"] == "runtime-observed"
+    # generic / ui / screenshot events never match (no self-retrigger)
+    assert match_event_to_rules(
+        {"detail": "Cipher.getInstance AES/GCM", "module": "crypto"}) == []
+    assert match_event_to_rules(
+        {"detail": "user tap 10,20", "module": "ui"}) == []
+    assert match_event_to_rules(
+        {"detail": "screenshot 3 [rule-match]: AM-003 ECB",
+         "module": "ui"}) == []
+    # cleartext + token in URL, secret value redacted
+    hits = match_event_to_rules(
+        {"detail": "GET http://x.test/?token=supersecret123",
+         "source": "adb-observed", "module": "network"})
+    ids = [h["rule_id"] for h in hits]
+    assert "AM-019" in ids and "AM-028" in ids
+    assert "supersecret123" not in hits[0]["matched_detail"]
+    assert "candidate" in hits[0]["status"]  # not confirmed vuln
+    # explicit rule id + evidence rise supplied by event
+    hits = match_event_to_rules(
+        {"detail": "AM-065 observed", "module": "webview",
+         "evidence_level": "L3"})
+    assert hits[0]["rule_id"] == "AM-065"
+    assert hits[0]["evidence_level"] == "L3"
+
+
+def test_rule_match_cooldown_gate():
+    from dynahook.dynamic_workflow import RuleMatchScreenshotGate
+    gate = RuleMatchScreenshotGate(cooldown_seconds=60)
+    assert gate.check_and_mark("AM-003", "com.x/.Main", now=1000)
+    assert not gate.check_and_mark("AM-003", "com.x/.Main", now=1030)
+    assert gate.check_and_mark("AM-003", "com.x/.Other", now=1030)
+    assert gate.check_and_mark("AM-002", "com.x/.Main", now=1030)
+    assert gate.check_and_mark("AM-003", "com.x/.Main", now=1061)
+
+
+def test_server_rule_match_screenshot_attached_to_finding(monkeypatch=None):
+    srv = _server()
+    # fake frame + ui so no device needed
+    srv.get_frame = lambda: {"png": b"\x89PNG\r\n\x1a\nfake",
+                             "data": b"\x89PNG\r\n\x1a\nfake",
+                             "format": "png"}
+    srv._ui_snapshot = lambda: ("com.x/com.x.LoginActivity",
+                                {"texts": ["Login"], "buttons": [],
+                                 "inputs": [], "elements": 1})
+    srv._state.update(findings=[], finding_seq=0, screenshots=[],
+                      shot_data={}, shot_seq=0, events=[], hello=None,
+                      evidence_level="L0")
+    # non-matching event: no finding, no screenshot
+    srv.record_event("ui", "user", "tap 10,20")
+    assert srv._state["findings"] == [] and srv._state["screenshots"] == []
+    # rule match -> finding + screenshot attached, sync for determinism
+    ev = {"ts": "13:20:00", "module": "crypto", "source": "agent-hook",
+          "detail": "Cipher.getInstance DES/ECB",
+          "activity": "com.x/com.x.LoginActivity"}
+    created = srv.maybe_capture_rule_match(ev, sync=True)
+    assert [f["rule_id"] for f in created] == ["AM-002", "AM-003"]
+    shots = [s for s in srv._state["screenshots"]
+             if s["kind"] == "rule-match"]
+    assert len(shots) == 2
+    for f in created:
+        assert f["screenshot_id"] is not None
+        shot = next(s for s in shots if s["id"] == f["screenshot_id"])
+        assert shot["rule_id"] == f["rule_id"]
+        assert "Rule match howa" in shot["explanation"]["caption"]
+        assert f["rule_id"] in shot["explanation"]["caption"]
+    # duplicate same rule+activity within cooldown: finding recorded,
+    # but NO new screenshot
+    again = srv.maybe_capture_rule_match(ev, sync=True)
+    assert all(f["screenshot_id"] is None for f in again)
+    assert all("cooldown" in f["screenshot_note"] for f in again)
+    assert len([s for s in srv._state["screenshots"]
+                if s["kind"] == "rule-match"]) == 2
+    # activity tester screenshot stays separate + labelled
+    r = srv.take_screenshot("activity: Main", step="activity-tester",
+                            activity="com.x/.Main")
+    assert r["screenshot"]["kind"] == "activity-tester"
+    info = srv.session_info()
+    assert len(info["rule_match_screenshots"]) == 2
+    assert info["findings"] and info["findings"][0]["rule_id"] == "AM-002"
+    for needle in ("Rule-match screenshots", "galfilter",
+                   "sirf tab liya jata hai jab vulnerability/rule"):
+        assert needle in srv.PAGE, needle
+
+
+def test_report_findings_with_rule_match_screenshot():
+    session = {"device": "Pixel 5", "android": "Android 11",
+               "pkg": "com.x", "pid": "1", "hello": {"pid": 1},
+               "workflow_steps": [], "events": [],
+               "activity_test": None,
+               "findings": [{"id": 1, "rule_id": "AM-003",
+                             "title": "ECB mode for sensitive data",
+                             "category": "Cryptography",
+                             "evidence_level": "L2",
+                             "source": "agent-hook",
+                             "status": "runtime-observed",
+                             "matched_detail": "Cipher DES/ECB",
+                             "ts": "13:20:00",
+                             "activity": "com.x/.Login",
+                             "screenshot_id": 9,
+                             "screenshot_url": "/screenshot/9.png"}],
+               "screenshots": [
+                   {"id": 9, "label": "rule-match AM-003",
+                    "kind": "rule-match", "rule_id": "AM-003",
+                    "step": "rule-match", "ts": "13:20:00",
+                    "url": "/screenshot/9.png",
+                    "explanation": {"caption": "Rule match howa: AM-003",
+                                    "activity": "com.x/.Login",
+                                    "step": "rule-match",
+                                    "evidence_level": "L2",
+                                    "next_checks": ["check"]}},
+                   {"id": 10, "label": "activity: Main",
+                    "kind": "activity-tester",
+                    "step": "activity-tester", "ts": "13:21:00",
+                    "url": "/screenshot/10.png",
+                    "explanation": {"caption": "Activity Tester",
+                                    "activity": "com.x/.Main",
+                                    "step": "activity-tester",
+                                    "evidence_level": "L1",
+                                    "next_checks": []}}]}
+    report = build_report(session)
+    assert report["findings"][0]["screenshot_id"] == 9
+    assert [s["id"] for s in report["rule_match_screenshots"]] == [9]
+    assert [s["id"] for s in
+            report["activity_tester_screenshots"]] == [10]
+    page = report_html(report)
+    assert "Findings — rule-match screenshot evidence" in page
+    assert "AM-003" in page and "/screenshot/9.png" in page
+    assert "[activity-tester]" in page and "[rule-match]" in page
+    json.dumps(report)
