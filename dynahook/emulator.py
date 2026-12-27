@@ -210,7 +210,8 @@ def _avd_exists(sdk):
 # --- VMware / nested virtualization detection ------------------------------
 VMWARE_FIX = ("VMware: shut down Kali VM > VM Settings > Processors > check "
   "'Virtualize Intel VT-x/EPT or AMD-V/RVI' (nested virtualization), "
-  "Memory >= 8 GB, Processors >= 4 cores, restart VM. Inside Kali: "
+  "Memory >= 4 GB (8 GB recommended), Processors >= 2 cores "
+  "(4 recommended), restart VM. Inside Kali: "
   "sudo modprobe kvm_intel  (AMD: sudo modprobe kvm_amd); "
   "sudo usermod -aG kvm $USER; log out/in; ls -l /dev/kvm. "
   "No KVM? Software mode auto: dynahook emulator --software (slow). See docs/VMWARE_KALI.md")
@@ -250,19 +251,23 @@ def host_info():
             'kvm_exists':_exists('/dev/kvm'),'kvm_rw':_exists('/dev/kvm') and _access('/dev/kvm',os.R_OK|os.W_OK)}
 
 # --- emulator resources: user-chosen RAM / CPU cores ------------------------
-# Minimums (user requirement): emulator ko kam az kam 3 GB RAM + 2 cores.
-# Default bhi yehi hai; user setup prompt ya --ram/--cores se zyada de sakta
+# Minimums (user requirement): emulator ko kam az kam 2 GB RAM + 1 core.
+# Default/recommended 3 GB + 2 cores hai (2 GB/1 core slow chalega);
+# max user ki marzi (host reserve tak). User setup prompt ya --ram/--cores se de sakta
 # hai. Choice ~/.dynahook/config.json mein save hoti hai aur har run par
 # reuse hoti hai; `dynahook emulator --setup` dobara poochta hai.
-MIN_RAM_MB = 3072
+MIN_RAM_MB = 2048
 DEFAULT_RAM_MB = 3072
-MIN_CORES = 2
+RECOMMENDED_RAM_MB = 3072
+MIN_CORES = 1
 DEFAULT_CORES = 2
+RECOMMENDED_CORES = 2
 HOST_RESERVE_MB = 2048   # Kali/host ke liye kam az kam 2 GB chhoro
 HOST_RESERVE_CORES = 1   # host ke liye 1 core chhoro
-VMWARE_NOTE = ("VMware note: Kali VM ko kam az kam 8 GB RAM + 4 processors do "
-               "taake emulator ko 3 GB RAM + 2 cores mil sakein aur Kali bhi "
-               "chalti rahe (VM Settings > Memory / Processors, VM band karke).")
+VMWARE_NOTE = ("VMware note: Kali VM ko kam az kam 4 GB RAM + 2 processors do "
+               "(recommended 8 GB + 4 processors) taake emulator ko uski "
+               "RAM/cores mil sakein aur Kali bhi chalti rahe "
+               "(VM Settings > Memory / Processors, VM band karke).")
 
 def config_path(env=None, home=None):
     env = os.environ if env is None else env
@@ -323,11 +328,12 @@ def resource_limits(host=None):
 def validate_resources(ram_mb, cores, host=None):
     """Clamp-check against minimums/maximums; returns (ram_mb, cores,
     warnings). Below-minimum is raised to the minimum with a warning --
-    emulator kabhi 3 GB / 2 cores se kam par nahi chalega."""
+    emulator kabhi 2 GB / 1 core se kam par nahi chalega. Max user ki
+    marzi hai, host reserve tak."""
     max_ram, max_cores = resource_limits(host)
     warnings = []
     if ram_mb < MIN_RAM_MB:
-        warnings.append(f"RAM {ram_mb} MB minimum {MIN_RAM_MB} MB (3 GB) se "
+        warnings.append(f"RAM {ram_mb} MB minimum {MIN_RAM_MB} MB (2 GB) se "
                         f"kam hai; {MIN_RAM_MB} MB set kar diya.")
         ram_mb = MIN_RAM_MB
     if ram_mb > max_ram:
@@ -344,6 +350,9 @@ def validate_resources(ram_mb, cores, host=None):
                         f"hain (host ke liye {HOST_RESERVE_CORES} core "
                         f"reserve); {max_cores} set kar diye.")
         cores = max_cores
+    if ram_mb < RECOMMENDED_RAM_MB or cores < RECOMMENDED_CORES:
+        warnings.append("2 GB RAM / 1 core minimum hai lekin emulator slow "
+                        "chalega; recommended 3 GB RAM + 2 cores hai.")
     return ram_mb, cores, warnings
 
 def _prompt_resources(host, current_ram, current_cores, input_fn, print_fn):
@@ -354,11 +363,12 @@ def _prompt_resources(host, current_ram, current_cores, input_fn, print_fn):
     print_fn(f"Host (Kali machine/VM): RAM {host_ram} MB "
              f"({host_ram / 1024:.1f} GB), processors/cores {host_cores}")
     print_fn(VMWARE_NOTE)
-    print_fn(f"Emulator minimum: {MIN_RAM_MB} MB (3 GB) RAM, {MIN_CORES} cores. "
-             "Zyada doge to emulator tez chalega.")
+    print_fn(f"Emulator minimum: {MIN_RAM_MB} MB (2 GB) RAM, {MIN_CORES} core; "
+             "recommended 3 GB RAM + 2 cores (2 GB/1 core slow chalega). "
+             "Max tumhari marzi, host reserve tak.")
     while True:
         raw = input_fn(f"Emulator RAM kitni dein? GB mein "
-                       f"[{current_ram // 1024}] (min 3, max {max_ram // 1024}): ").strip()
+                       f"[{current_ram // 1024}] (min 2, recommended 3, max {max_ram // 1024}): ").strip()
         if not raw:
             ram_mb = current_ram
             break
@@ -367,7 +377,7 @@ def _prompt_resources(host, current_ram, current_cores, input_fn, print_fn):
         except ValueError as e:
             print_fn(str(e)); continue
         if ram_mb < MIN_RAM_MB:
-            print_fn(f"Minimum 3 GB lazmi hai; {raw} kam hai, dobara batao.")
+            print_fn(f"Minimum 2 GB lazmi hai; {raw} kam hai, dobara batao.")
             continue
         if ram_mb > max_ram:
             print_fn(f"Host par itni RAM nahi; max {max_ram} MB "
@@ -376,7 +386,7 @@ def _prompt_resources(host, current_ram, current_cores, input_fn, print_fn):
         break
     while True:
         raw = input_fn(f"Emulator processors/cores kitne dein? "
-                       f"[{current_cores}] (min {MIN_CORES}, max {max_cores}): ").strip()
+                       f"[{current_cores}] (min {MIN_CORES}, recommended {RECOMMENDED_CORES}, max {max_cores}): ").strip()
         if not raw:
             cores = current_cores
             break
@@ -385,7 +395,7 @@ def _prompt_resources(host, current_ram, current_cores, input_fn, print_fn):
         except ValueError as e:
             print_fn(str(e)); continue
         if cores < MIN_CORES:
-            print_fn(f"Minimum {MIN_CORES} cores lazmi hain, dobara batao.")
+            print_fn(f"Minimum {MIN_CORES} core lazmi hai, dobara batao.")
             continue
         if cores > max_cores:
             print_fn(f"Host par itne cores nahi; max {max_cores} de sakte ho.")
@@ -426,8 +436,9 @@ def resolve_resources(ram=None, cores=None, setup=False, host=None,
         ram_mb, n_cores, source = saved_ram, saved_cores, "config"
     else:
         ram_mb, n_cores, source = DEFAULT_RAM_MB, DEFAULT_CORES, "default"
-        print_fn(f"Emulator resources: RAM {ram_mb} MB (3 GB), cores "
-                 f"{n_cores} (minimum/default). Badalna ho to: "
+        print_fn(f"Emulator resources: RAM {ram_mb} MB "
+                 f"({ram_mb / 1024:.1f} GB), cores {n_cores} "
+                 "(default/recommended; minimum 2 GB / 1 core). Badalna ho to: "
                  "dynahook emulator --setup ya --ram 4096 --cores 4")
     ram_mb, n_cores, warnings = validate_resources(ram_mb, n_cores, host)
     for w in warnings:
@@ -508,18 +519,20 @@ def emulator_doctor(sdk=None, host=None):
     alloc_cores = saved.get("emulator_cores") or DEFAULT_CORES
     add("ram", host_ram >= MIN_RAM_MB + HOST_RESERVE_MB,
         f"Host RAM {host_ram} MB kam hai: emulator ko minimum {MIN_RAM_MB} MB "
-        f"(3 GB) + Kali ko {HOST_RESERVE_MB} MB chahiye. "
-        + ("VMware: VM band karo > Settings > Memory >= 8 GB (8192 MB) do, "
+        f"(2 GB) + Kali ko {HOST_RESERVE_MB} MB chahiye. "
+        + ("VMware: VM band karo > Settings > Memory >= 4 GB (4096 MB) do "
+           "(8 GB recommended), "
            "phir VM start karo. " if is_vmware else
-           "Machine/VM ki RAM badhao (kam az kam 8 GB recommended). ")
+           "Machine/VM ki RAM badhao (kam az kam 4 GB, 8 GB recommended). ")
         + "Phir: dynahook emulator --setup")
     checks[-1]["detail"] = (f"host {host_ram} MB, emulator {alloc_ram} MB")
     add("cpu-cores", host_cores >= MIN_CORES + HOST_RESERVE_CORES,
         f"Host processors/cores {host_cores} kam hain: emulator ko minimum "
         f"{MIN_CORES} cores + host ko {HOST_RESERVE_CORES} chahiye. "
-        + ("VMware: VM band karo > Settings > Processors >= 4 cores do, "
+        + ("VMware: VM band karo > Settings > Processors >= 2 cores do "
+           "(4 cores recommended), "
            "phir VM start karo. " if is_vmware else
-           "Machine/VM ke processors badhao (kam az kam 4 recommended). ")
+           "Machine/VM ke processors badhao (kam az kam 2, 4 recommended). ")
         + "Phir: dynahook emulator --setup")
     checks[-1]["detail"] = (f"host {host_cores} cores, "
                             f"emulator {alloc_cores} cores")
