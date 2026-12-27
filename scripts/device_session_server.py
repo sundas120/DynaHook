@@ -38,6 +38,19 @@ import urllib.request
 import zlib
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+try:
+    from dynahook.dynamic_workflow import (
+        API_MODULES, build_report, classify_module, exported_activities,
+        report_html, run_activity_tester, workflow_status)
+except Exception:  # server still runs standalone; workflow extras off
+    API_MODULES = ["crypto", "network", "storage", "webview", "ui",
+                   "activity", "instrument", "system"]
+    build_report = report_html = run_activity_tester = None
+    exported_activities = lambda m: list(m.get("activities", []))
+    classify_module = lambda t: "system"
+    workflow_status = lambda **kw: []
 
 PORT = int(os.environ.get("DYNAHOOK_SESSION_PORT", "8765"))
 DEVICE_NAME = "Google Pixel 5"
@@ -88,6 +101,10 @@ _state = {
     "last_frame_at": None,
     "last_frame_error": "",
     "frame_count": 0,
+    # MobSF-style workflow state (own tools, no Frida)
+    "installed": False, "explored": False, "report_exported": False,
+    "events": [], "screenshots": [], "shot_data": {}, "shot_seq": 0,
+    "activity_test": None, "activity_test_running": False,
 }
 _lock = threading.Lock()
 
@@ -166,10 +183,23 @@ def session_timing(now: float | None = None,
             "local": False}
 
 
-def log_event(msg: str) -> None:
+def record_event(module: str, source: str, detail: str) -> dict:
+    """API Monitor event, source-tagged honestly: agent-hook only for
+    real agent messages; adb-observed/user/trigger/activity-tester
+    otherwise (P2/P3 hooks not yet proven on-device)."""
+    ev = {"ts": time.strftime("%H:%M:%S"), "module": module,
+          "source": source, "detail": detail}
+    with _lock:
+        _state["events"].append(ev)
+        _state["events"] = _state["events"][-500:]
+    return ev
+
+
+def log_event(msg: str, source: str = "adb-observed") -> None:
     with _lock:
         _state["log"].append({"ts": time.strftime("%H:%M:%S"), "msg": msg})
         _state["log"] = _state["log"][-200:]
+    record_event(classify_module(msg), source, msg)
 
 
 def _adb_candidate_paths(env=None, home=None):
@@ -517,10 +547,11 @@ def _reset_screen_cache() -> None:
 
 
 def do_tap(x_frac: float, y_frac: float) -> dict:
+    _state["explored"] = True
     w, h = device_size()
     x, y = scale_tap(x_frac, y_frac, w, h)
     rc, out = adb("shell", "input", "tap", str(x), str(y), timeout=15)
-    log_event(f"user tap {x},{y} rc={rc}")
+    log_event(f"user tap {x},{y} rc={rc}", source="user")
     return {"ok": rc == 0, "x": x, "y": y, "out": out[-200:]}
 
 
@@ -533,7 +564,7 @@ def do_key(name: str) -> dict:
     if not code:
         return {"ok": False, "error": f"unknown key {name}"}
     rc, out = adb("shell", "input", "keyevent", code, timeout=15)
-    log_event(f"user key {name} rc={rc}")
+    log_event(f"user key {name} rc={rc}", source="user")
     return {"ok": rc == 0, "key": name, "out": out[-200:]}
 
 
@@ -549,22 +580,22 @@ def do_swipe(direction: str) -> dict:
     x1, y1, x2, y2 = pts[direction]
     rc, out = adb("shell", "input", "swipe", str(x1), str(y1), str(x2),
                   str(y2), "300", timeout=15)
-    log_event(f"user swipe {direction} rc={rc}")
+    log_event(f"user swipe {direction} rc={rc}", source="user")
     return {"ok": rc == 0, "direction": direction, "out": out[-200:]}
 
 
 def do_text(text: str) -> dict:
     safe = text.replace(" ", "%s")
     rc, out = adb("shell", "input", "text", safe, timeout=15)
-    log_event(f"user text ({len(text)} chars) rc={rc}")
+    log_event(f"user text ({len(text)} chars) rc={rc}", source="user")
     return {"ok": rc == 0, "chars": len(text), "out": out[-200:]}
 
 
 def _auto_explore(pkg: str) -> None:
-    log_event(f"auto-explore started for {pkg} (monkey seed 42, 200 events)")
+    log_event(f"auto-explore started for {pkg} (monkey seed 42, 200 events)", source="trigger")
     rc, out = adb("shell", "monkey", "-p", pkg, "--seed", "42",
                   "--throttle", "200", "-v", "200", timeout=300)
-    log_event(f"auto-explore finished rc={rc}; manual control open")
+    log_event(f"auto-explore finished rc={rc}; manual control open", source="trigger")
     with _lock:
         _state["auto_running"] = False
 
@@ -575,6 +606,7 @@ def do_auto() -> dict:
             return {"ok": False, "error": "auto-explore already running"}
         _state["auto_running"] = True
         pkg = _state["pkg"]
+    _state["explored"] = True
     threading.Thread(target=_auto_explore, args=(pkg,), daemon=True).start()
     return {"ok": True, "msg": "auto-explore running; manual control stays open"}
 
@@ -588,7 +620,8 @@ def do_install(apk_url: str, pkg: str) -> dict:
     rc, out = adb("install", "-r", "/tmp/session.apk", timeout=300)
     if rc == 0:
         with _lock:
-            _state.update(pkg=pkg, apk_url=apk_url, hello=None)
+            _state.update(pkg=pkg, apk_url=apk_url, hello=None,
+                          installed=True)
         log_event(f"installed {pkg}")
     return {"ok": rc == 0, "out": out[-300:]}
 
@@ -629,8 +662,83 @@ def do_inject() -> dict:
         log_event(f"hello check error: {e}")
     with _lock:
         _state["hello"] = hello
+        if hello:
+            _state["installed"] = True
+    if hello:
+        record_event("instrument", "agent-hook",
+                     f"DYNAHOOK_HELLO pid={hello.get('pid')} "
+                     f"agent={hello.get('agent_version')} "
+                     f"self_tests={hello.get('self_tests')}")
     log_event(f"inject done pkg={pkg} pid={out.strip()} hello={bool(hello)}")
     return {"ok": hello is not None, "pid": out.strip(), "hello": hello}
+
+
+def take_screenshot(label: str = "manual") -> dict:
+    """Capture current frame into the gallery (MobSF-style screenshots)."""
+    frame = get_frame()
+    png = frame.get("png") or (frame.get("data")
+                               if frame.get("format") == "png" else b"")
+    if not png:
+        return {"ok": False, "error": "no frame yet — emulator online hai?"}
+    with _lock:
+        _state["shot_seq"] += 1
+        sid = _state["shot_seq"]
+        _state["shot_data"][sid] = png
+        meta = {"id": sid, "label": label,
+                "ts": time.strftime("%H:%M:%S"), "bytes": len(png),
+                "url": f"/screenshot/{sid}.png"}
+        _state["screenshots"].append(meta)
+        _state["screenshots"] = _state["screenshots"][-60:]
+    record_event("ui", "adb-observed", f"screenshot {sid}: {label}")
+    return {"ok": True, "screenshot": meta}
+
+
+def _activity_tester_thread(pkg: str) -> None:
+    try:
+        apk = "/tmp/session.apk"
+        if not os.path.exists(apk):
+            urllib.request.urlretrieve(_state["apk_url"], apk)
+        from dynahook.apk.axml import manifest_info
+        manifest = manifest_info(apk)
+        pkg = pkg or manifest.get("package") or _state["pkg"]
+        activities = exported_activities(manifest)
+        log_event(f"activity tester: {len(activities)} exported "
+                  f"activities in {pkg}", source="activity-tester")
+        if run_activity_tester is None:
+            raise RuntimeError("dynamic_workflow module unavailable")
+        result = run_activity_tester(
+            pkg, activities, adb,
+            screenshot_fn=lambda act: (take_screenshot(
+                f"activity: {act.rsplit('.', 1)[-1]}")
+                .get("screenshot") or {}).get("id"),
+            on_event=lambda row: record_event(
+                "activity", "activity-tester",
+                f"{row['activity']} -> "
+                f"{'started' if row['started'] else 'FAILED: ' + row['error']}"))
+        with _lock:
+            _state["activity_test"] = result
+        log_event(f"activity tester done: {result['started']}/"
+                  f"{result['total']} started", source="activity-tester")
+    except Exception as e:
+        with _lock:
+            _state["activity_test"] = {"pkg": pkg, "total": 0,
+                                       "started": 0, "failed": 0,
+                                       "results": [], "error": str(e)}
+        log_event(f"activity tester error: {e}", source="activity-tester")
+    finally:
+        with _lock:
+            _state["activity_test_running"] = False
+
+
+def do_activity_test(pkg: str = "") -> dict:
+    with _lock:
+        if _state["activity_test_running"]:
+            return {"ok": False, "error": "activity tester already running"}
+        _state["activity_test_running"] = True
+    threading.Thread(target=_activity_tester_thread,
+                     args=(pkg or _state["pkg"],), daemon=True).start()
+    return {"ok": True, "msg": "activity tester chal raha hai — "
+                               "exported activities launch + screenshot"}
 
 
 def session_info() -> dict:
@@ -662,7 +770,21 @@ def session_info() -> dict:
                 "frame_count": _state["frame_count"],
                 "frame_available": bool(screen["bytes"]),
                 "frame_age_seconds": screen["age_seconds"],
-                "log": list(_state["log"][-50:])}
+                "log": list(_state["log"][-50:]),
+                "events": list(_state["events"][-200:]),
+                "api_modules": API_MODULES,
+                "screenshots": list(_state["screenshots"]),
+                "activity_test": _state["activity_test"],
+                "activity_test_running": _state["activity_test_running"],
+                "workflow_steps": workflow_status(
+                    device_online=dev["online"],
+                    installed=_state["installed"],
+                    hello=bool(_state["hello"]),
+                    activity_test_done=bool(_state["activity_test"]),
+                    activity_test_running=_state["activity_test_running"],
+                    event_count=len(_state["events"]),
+                    explored=_state["explored"],
+                    report_exported=_state["report_exported"])}
     info.update(session_timing())
     return info
 
@@ -714,6 +836,14 @@ input,select{padding:9px;border:1px solid #dbe4ee;border-radius:8px;width:100%;m
 #expiredOverlay h2{font-size:29px}
 #tapMarker{position:absolute;width:36px;height:36px;border:3px solid #22c55e;border-radius:50%;pointer-events:none;display:none;transform:translate(-50%,-50%);z-index:5;box-shadow:0 0 0 2px rgba(0,0,0,.35)}
 ol{margin:6px 0;padding-left:20px;line-height:1.65;font-size:14px}
+.steps{display:flex;flex-wrap:wrap;gap:6px}.step{border:1px solid #dbe4ee;border-radius:99px;padding:5px 11px;font-size:12px;color:#63788f;background:#f8fafc}
+.step.done{background:#e3f0e8;color:#2f6b4f;border-color:#5f8f7b;font-weight:700}
+.step.running{background:#fdf0d8;color:#92580a;border-color:#f59e0b;font-weight:700}
+table.evtab{border-collapse:collapse;width:100%;font-size:12px}
+table.evtab td,table.evtab th{border-bottom:1px solid #e8eff6;padding:5px 6px;text-align:left;vertical-align:top}
+.gal{display:flex;flex-wrap:wrap;gap:8px}.gal figure{margin:0;width:104px}
+.gal img{width:104px;border-radius:10px;border:1px solid #dbe4ee}
+.gal figcaption{font-size:11px;color:#63788f;word-break:break-word}
 </style></head><body>
 <div id=expiredOverlay>
 <h2>Session expired — link khatam ho gaya</h2>
@@ -765,6 +895,12 @@ ol{margin:6px 0;padding-left:20px;line-height:1.65;font-size:14px}
 </div>
 </section>
 <section>
+<div class=card><h3>Dynamic workflow — MobSF-style, apne tools (no Frida)</h3>
+<div class=steps id=steps>steps loading…</div>
+<p class=note>MobSF Frida + Genymotion/Android Studio use karta hai; DynaHook same workflow
+apne emulator console + apne agent se karta hai. Agent hello proven hai (P1);
+native GOT/SSL (P2) aur Java ART hooks (P3) abhi on-device proven nahi — events
+source-tagged hain, Frida parity claim nahi.</p></div>
 <div class=card><h3>1 · Target APK</h3>
 <select id=target>
 <option value="https://github.com/satishpatnayak/MyTest/raw/master/AndroGoat.apk|owasp.sat.agoat">AndroGoat (lab training app)</option>
@@ -776,7 +912,12 @@ ol{margin:6px 0;padding-left:20px;line-height:1.65;font-size:14px}
 <div class=row>
 <button onclick=install()>Install APK</button>
 <button onclick=inject()>Inject Agent + Hello</button>
-<button class=go onclick=auto()>Auto Explore</button></div>
+<button class=go onclick=auto()>Auto Explore</button>
+<button onclick=activityTest()>Activity Tester</button>
+<button class=alt onclick=shot()>Screenshot</button></div>
+<div class=row><a href=/report.html><button class=alt>Export Report HTML</button></a>
+<a href=/report.json><button class=alt>Export Report JSON</button></a></div>
+<div id=actresult class=note>Activity Tester: exported activities aik aik karke launch + screenshot (MobSF jaisa).</div>
 <p class=note>Auto-explore (monkey seed 42, 200 events) ke baad bhi manual control open rehta hai.
 Secure app auto ko block kare to khud tap/type karke aage barho — manual exploration hamesha available hai.</p>
 </div>
@@ -794,7 +935,20 @@ Secure app auto ko block kare to khud tap/type karke aage barho — manual explo
 <div class=score id=score>N/A <small>/ 100</small></div>
 <p class=note>AMASA Index = 70 × (CVSS/10) + 30 × Business Criticality — static aur dynamic dono mein aik hi system.
 Findings score honay tak Index <b>N/A</b> rahega, zero nahi. EPSS/LEV deterministic local estimates hain, official scores nahi.</p></div>
-<div class=card><h3>5 · Hook events / event log</h3><div id=log>events loading…</div></div>
+<div class=card><h3>5 · API Monitor — live events</h3>
+<div class=row><select id=evfilter onchange=renderEvents()>
+<option value="">All modules</option><option>crypto</option><option>network</option>
+<option>storage</option><option>webview</option><option>ui</option>
+<option>activity</option><option>instrument</option><option>system</option></select></div>
+<div style="max-height:280px;overflow:auto"><table class=evtab>
+<thead><tr><th>Time</th><th>Module</th><th>Source</th><th>Detail</th></tr></thead>
+<tbody id=evbody><tr><td colspan=4>events loading…</td></tr></tbody></table></div>
+<p class=note>Source sach batata hai: <b>agent-hook</b> = asal agent message,
+<b>adb-observed/user/trigger/activity-tester</b> = bahar se dekha gaya.
+Crypto/network/storage/webview hook specs tayyar hain, on-device proof P2/P3 pending hai.</p>
+<div id=log>events loading…</div></div>
+<div class=card><h3>6 · Screenshots gallery</h3><div class=gal id=gallery>
+<p class=note>Abhi koi screenshot nahi — Screenshot ya Activity Tester dabao.</p></div></div>
 <div class=card><h3>Kaise use karein / How to use</h3>
 <ol>
 <li><b>Phone screen par tap karo</b> — wahi tap real mobile par jayega. Green circle + status line confirm karegi.</li>
@@ -987,6 +1141,14 @@ const install=()=>{
  post('/install',{apk_url:url,pkg:pkg},'Install '+pkg)};
 const inject=()=>post('/inject',{},'Inject Agent + Hello');
 const auto=()=>post('/auto',{},'Auto Explore');
+const activityTest=()=>post('/activity-test',{},'Activity Tester');
+const shot=()=>post('/screenshot',{label:'manual'},'Screenshot');
+function renderEvents(){const f=document.getElementById('evfilter').value;
+ const evs=(window._events||[]).filter(e=>!f||e.module===f).slice(-80).reverse();
+ document.getElementById('evbody').innerHTML=evs.length?evs.map(e=>
+  '<tr><td>'+esc(e.ts)+'</td><td>'+esc(e.module)+'</td><td>'+esc(e.source)
+  +'</td><td>'+esc(e.detail)+'</td></tr>').join('')
+  :'<tr><td colspan=4>Is module mein abhi koi event nahi.</td></tr>';}
 </script></body></html>
 """
 
@@ -1088,6 +1250,31 @@ class Handler(BaseHTTPRequestHandler):
                 "boot_error": os.environ.get("DYNAHOOK_BOOT_ERROR", ""),
                              "screen": screen_info(),
                              **session_timing()}, head_only=head_only)
+        elif path in ("/report.json", "/report.html"):
+            _state["report_exported"] = True
+            report = build_report(session_info()) if build_report else {}
+            if path.endswith(".json"):
+                self._send(200, report, extra_headers={
+                    "Content-Disposition":
+                    "attachment; filename=dynahook-dynamic-report.json"},
+                    head_only=head_only)
+            else:
+                self._send(200, report_html(report) if report_html else "",
+                           "text/html; charset=utf-8", extra_headers={
+                    "Content-Disposition":
+                    "attachment; filename=dynahook-dynamic-report.html"},
+                    head_only=head_only)
+        elif path.startswith("/screenshot/") and path.endswith(".png"):
+            try:
+                sid = int(path.split("/")[2].split(".")[0])
+            except (IndexError, ValueError):
+                sid = -1
+            data = _state["shot_data"].get(sid)
+            if data:
+                self._send(200, data, "image/png", head_only=head_only)
+            else:
+                self._send(404, {"error": "no such screenshot"},
+                           head_only=head_only)
         elif path in ("/", "/index.html"):
             self._send(200, PAGE, "text/html; charset=utf-8",
                        head_only=head_only)
@@ -1123,6 +1310,10 @@ class Handler(BaseHTTPRequestHandler):
             "/install": lambda: do_install(str(data.get("apk_url", "")),
                                            str(data.get("pkg", ""))),
             "/inject": do_inject,
+            "/activity-test": lambda: do_activity_test(
+                str(data.get("pkg", ""))),
+            "/screenshot": lambda: take_screenshot(
+                str(data.get("label", "manual"))),
         }
         fn = routes.get(self.path.split("?", 1)[0])
         if not fn:
