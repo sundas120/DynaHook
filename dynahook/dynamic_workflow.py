@@ -90,13 +90,17 @@ def parse_am_start(rc: int, out: str) -> dict:
 
 def run_activity_tester(pkg, activities, adb_fn, screenshot_fn=None,
                         sleep_fn=time.sleep, delay=1.2, limit=30,
-                        on_event=None):
+                        on_event=None, should_stop=None, wait_if_paused=None):
     """Launch each exported activity, screenshot each, log results.
 
     adb_fn(*args) -> (rc, out); screenshot_fn(activity) -> screenshot id
     or None. Pure orchestration so it is unit-testable with fakes."""
     results = []
     for activity in list(activities)[:limit]:
+        if wait_if_paused is not None:
+            wait_if_paused()
+        if should_stop is not None and should_stop():
+            break
         rc, out = adb_fn(*activity_start_command(pkg, activity), timeout=30)
         verdict = parse_am_start(rc, out)
         sleep_fn(delay)
@@ -148,6 +152,7 @@ def build_report(session: dict) -> dict:
         "hello": session.get("hello"),
         "workflow_steps": session.get("workflow_steps", []),
         "activity_test": session.get("activity_test"),
+        "run_all": session.get("run_all"),
         "events": session.get("events", []),
         "screenshots": session.get("screenshots", []),
         "evidence_level": "L1" if session.get("hello") else "L0",
@@ -195,3 +200,94 @@ Generated: {esc(report['generated_at'])} · Device: {esc(report.get('device'))}
 <th>Source</th><th>Detail</th></tr>{events}</table>
 <h2>Honest limits</h2><ul>{limits}</ul>
 </body></html>"""
+
+
+# ---- Run All: saaray tests auto, aik aik dabana nahi -------------------
+RUN_ALL_STEPS = [
+    ("connect", "Connect check", True),
+    ("install", "Install APK", True),
+    ("inject", "Inject Agent + Hello", False),
+    ("activity_test", "Activity Tester (exported)", False),
+    ("explore", "Auto Explore", False),
+    ("api_monitor", "API Monitor collect", False),
+    ("screenshot", "Screenshot", False),
+    ("report", "Report export", False),
+]
+
+
+def summarize_events(events):
+    """API Monitor collect: counts by module + honest source."""
+    by_module, by_source = {}, {}
+    for e in events or []:
+        by_module[e.get("module", "system")] = by_module.get(e.get("module", "system"), 0) + 1
+        by_source[e.get("source", "adb-observed")] = by_source.get(e.get("source", "adb-observed"), 0) + 1
+    return {"total": len(events or []), "by_module": by_module,
+            "by_source": by_source}
+
+
+def run_all_sequence(callbacks, should_stop=None, wait_if_paused=None,
+                     on_step=None):
+    """Run every dynamic test in order, automatically.
+
+    callbacks: {step_key: fn() -> {"ok": bool, "detail": str, ...}}.
+    Critical steps (connect/install) failing abort the rest as
+    "skipped" with reason; other failures are recorded and the run
+    continues. Stop/pause are honoured between steps (and callbacks
+    may poll them inside long steps). Pure orchestration: unit-testable
+    with fakes, no device needed."""
+    steps = []
+    aborted = ""
+    for key, label, critical in RUN_ALL_STEPS:
+        row = {"key": key, "label": label, "state": "pending",
+               "detail": "", "source": "trigger"}
+        steps.append(row)
+        if aborted:
+            row.update(state="skipped", detail=aborted)
+            if on_step: on_step(list(steps))
+            continue
+        if wait_if_paused is not None:
+            wait_if_paused()
+        if should_stop is not None and should_stop():
+            row.update(state="stopped", detail="user ne Stop dabaya")
+            aborted = "run stopped by user"
+            if on_step: on_step(list(steps))
+            continue
+        row["state"] = "running"
+        if on_step: on_step(list(steps))
+        fn = callbacks.get(key)
+        try:
+            result = fn() if fn else {"ok": False, "detail": "no callback"}
+            if isinstance(result, bool):
+                result = {"ok": result}
+            result = result or {}
+        except Exception as e:  # a step failing never crashes the run
+            result = {"ok": False, "detail": f"error: {e}"}
+        row["detail"] = str(result.get("detail") or result.get("error")
+                            or result.get("msg") or "")
+        if result.get("stopped"):
+            row["state"] = "stopped"
+            aborted = "run stopped by user"
+        elif result.get("ok"):
+            row["state"] = "done"
+        else:
+            row["state"] = "failed"
+            if critical:
+                aborted = f"{label} fail hua, baqi steps skip"
+        for extra in ("hello", "activity_test", "events_summary",
+                      "screenshot", "report"):
+            if extra in result:
+                row[extra] = result[extra]
+        if on_step: on_step(list(steps))
+    done = sum(1 for r in steps if r["state"] == "done")
+    failed = sum(1 for r in steps if r["state"] == "failed")
+    stopped = any(r["state"] == "stopped" for r in steps)
+    hello = next((r.get("hello") for r in steps if r.get("hello")), None)
+    return {"steps": steps, "done": done, "failed": failed,
+            "total": len(steps), "stopped": stopped,
+            "evidence_level": "L1" if hello else "L0",
+            "amasa_index": None,
+            "scoring_note": "AMASA Index N/A — findings score nahi huay, "
+                            "zero nahi. Evidence L1 sirf agent hello par.",
+            "summary": (f"{done}/{len(steps)} steps done"
+                        + (f", {failed} failed" if failed else "")
+                        + (", stopped by user" if stopped else ""))}
