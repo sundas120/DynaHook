@@ -1,4 +1,5 @@
-"""Emulator RAM/cores setup: minimum 3 GB + 2 cores, user choice saved."""
+"""Emulator RAM/cores setup: minimum 2 GB + 1 core, recommended/default
+3 GB + 2 cores, max user ki marzi, choice saved."""
 import json
 
 import pytest
@@ -23,10 +24,16 @@ def test_parse_ram_mb_and_gb():
 
 
 def test_minimums_enforced():
+    # 2 GB / 1 core is allowed (minimum) but warned as slow
     ram, cores, warnings = emulator.validate_resources(2048, 1, HOST)
-    assert ram == emulator.MIN_RAM_MB == 3072
-    assert cores == emulator.MIN_CORES == 2
-    assert len(warnings) == 2
+    assert ram == emulator.MIN_RAM_MB == 2048
+    assert cores == emulator.MIN_CORES == 1
+    assert len(warnings) == 1 and "slow" in warnings[0]
+    assert "recommended 3 GB" in warnings[0]
+    # below minimum is raised to 2 GB / 1 core
+    ram, cores, warnings = emulator.validate_resources(1024, 0, HOST)
+    assert (ram, cores) == (2048, 1)
+    assert len(warnings) == 3  # ram min, cores min, slow warning
 
 
 def test_maximums_reserve_host():
@@ -51,7 +58,7 @@ def test_flags_saved_and_reused(tmp_path):
 
 def test_first_run_prompt_asks_and_reasks_below_minimum(tmp_path):
     cfg = tmp_path / "config.json"
-    answers = iter(["2", "4", "1", "3"])  # below-min RAM, ok; below-min cores, ok
+    answers = iter(["1", "4", "0", "3"])  # below-min RAM, ok; below-min cores, ok
     printed = []
     r = emulator.resolve_resources(
         host=HOST, interactive=True, path=cfg,
@@ -60,7 +67,9 @@ def test_first_run_prompt_asks_and_reasks_below_minimum(tmp_path):
     assert r == {"ram_mb": 4096, "cores": 3, "source": "setup"}
     text = "\n".join(printed)
     assert "8192 MB" in text and "processors/cores 4" in text
-    assert "8 GB RAM + 4 processors" in text  # VMware note
+    assert "4 GB RAM + 2 processors" in text  # VMware note minimum
+    assert "minimum: 2048 MB (2 GB)" in text
+    assert "recommended 3 GB" in text
     assert json.loads(cfg.read_text())["emulator_ram_mb"] == 4096
 
 
@@ -86,10 +95,13 @@ def test_emulator_command_memory_cores():
     cmd = emulator.emulator_command("/sdk/emulator", ram_mb=4096, cores=4)
     assert cmd[cmd.index("-memory") + 1] == "4096"
     assert cmd[cmd.index("-cores") + 1] == "4"
-    # defaults = minimums, never below
-    cmd = emulator.emulator_command("/sdk/emulator", ram_mb=1024, cores=1)
-    assert cmd[cmd.index("-memory") + 1] == "3072"
-    assert cmd[cmd.index("-cores") + 1] == "2"
+    # minimum 2 GB / 1 core allowed; below minimum raised to it
+    cmd = emulator.emulator_command("/sdk/emulator", ram_mb=2048, cores=1)
+    assert cmd[cmd.index("-memory") + 1] == "2048"
+    assert cmd[cmd.index("-cores") + 1] == "1"
+    cmd = emulator.emulator_command("/sdk/emulator", ram_mb=1024, cores=0)
+    assert cmd[cmd.index("-memory") + 1] == "2048"
+    assert cmd[cmd.index("-cores") + 1] == "1"
 
 
 def test_apply_avd_config(tmp_path):
@@ -115,11 +127,17 @@ def test_doctor_ram_cores_checks(monkeypatch):
     checks = {c["check"]: c for c in emulator.emulator_doctor(sdk, HOST)}
     assert checks["ram"]["ok"] and checks["cpu-cores"]["ok"]
     assert "host 8192 MB" in checks["ram"]["detail"]
-    small = dict(HOST, ram_mb=4096, cpu_cores=2)
+    # minimum host: 2 GB emulator + 2 GB reserve, 1 core + 1 reserve
+    minimum = dict(HOST, ram_mb=4096, cpu_cores=2)
+    checks = {c["check"]: c for c in emulator.emulator_doctor(sdk, minimum)}
+    assert checks["ram"]["ok"] and checks["cpu-cores"]["ok"]
+    small = dict(HOST, ram_mb=3072, cpu_cores=1)
     checks = {c["check"]: c for c in emulator.emulator_doctor(sdk, small)}
     assert not checks["ram"]["ok"] and not checks["cpu-cores"]["ok"]
-    assert "Memory >= 8 GB" in checks["ram"]["fix"]
-    assert "Processors >= 4" in checks["cpu-cores"]["fix"]
+    assert "Memory >= 4 GB" in checks["ram"]["fix"]
+    assert "8 GB recommended" in checks["ram"]["fix"]
+    assert "Processors >= 2" in checks["cpu-cores"]["fix"]
+    assert "4 cores recommended" in checks["cpu-cores"]["fix"]
 
 
 def test_cli_emulator_flags(monkeypatch):
