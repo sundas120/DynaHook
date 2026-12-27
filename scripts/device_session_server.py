@@ -42,15 +42,18 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 try:
     from dynahook.dynamic_workflow import (
-        API_MODULES, build_report, classify_module, explain_screenshot,
-        exported_activities, parse_current_activity, parse_ui_dump,
-        report_html, run_activity_tester, run_all_sequence,
-        summarize_events, workflow_status)
+        API_MODULES, RuleMatchScreenshotGate, build_report,
+        classify_module, explain_screenshot, exported_activities,
+        match_event_to_rules, parse_current_activity, parse_ui_dump,
+        report_html, rule_match_caption, run_activity_tester,
+        run_all_sequence, summarize_events, workflow_status)
 except Exception:  # server still runs standalone; workflow extras off
     API_MODULES = ["crypto", "network", "storage", "webview", "ui",
                    "activity", "instrument", "system"]
     build_report = report_html = run_activity_tester = None
     run_all_sequence = summarize_events = None
+    match_event_to_rules = rule_match_caption = None
+    RuleMatchScreenshotGate = None
     exported_activities = lambda m: list(m.get("activities", []))
     explain_screenshot = parse_ui_dump = parse_current_activity = None
     classify_module = lambda t: "system"
@@ -108,11 +111,18 @@ _state = {
     # MobSF-style workflow state (own tools, no Frida)
     "installed": False, "explored": False, "report_exported": False,
     "events": [], "screenshots": [], "shot_data": {}, "shot_seq": 0,
+    # Rule-match findings: screenshot sirf tab jab rule match ho
+    "findings": [], "finding_seq": 0, "evidence_level": "L0",
     "activity_test": None, "activity_test_running": False,
     # Run All: saaray tests auto sequence mein
     "run_all": {"running": False, "paused": False, "steps": [],
                 "summary": None},
 }
+_rule_gate = RuleMatchScreenshotGate(
+    cooldown_seconds=float(os.environ.get(
+        "DYNAHOOK_RULE_SHOT_COOLDOWN", "60") or 60)) \
+    if RuleMatchScreenshotGate else None
+_capturing_rule_shot = threading.Event()
 _run_all_stop = threading.Event()
 _run_all_pause = threading.Event()  # set = paused (manual takeover)
 _lock = threading.Lock()
@@ -192,16 +202,107 @@ def session_timing(now: float | None = None,
             "local": False}
 
 
-def record_event(module: str, source: str, detail: str) -> dict:
+def record_event(module: str, source: str, detail: str,
+                 evidence_level: str = "", activity: str = "",
+                 _capture: bool = True) -> dict:
     """API Monitor event, source-tagged honestly: agent-hook only for
     real agent messages; adb-observed/user/trigger/activity-tester
-    otherwise (P2/P3 hooks not yet proven on-device)."""
+    otherwise (P2/P3 hooks not yet proven on-device).
+
+    Rule-match screenshot evidence: jab event kisi rule (AM-xxx /
+    category) se match kare ya evidence level barhe, tabhi screenshot
+    khud liya jata hai aur finding ke sath attach hota hai — har event
+    par nahi. Same rule+activity cooldown mein duplicate nahi."""
+    if match_event_to_rules is not None:
+        from dynahook.dynamic_workflow import _redact_detail
+        detail = _redact_detail(detail, limit=500)
     ev = {"ts": time.strftime("%H:%M:%S"), "module": module,
           "source": source, "detail": detail}
+    if evidence_level:
+        ev["evidence_level"] = evidence_level
+    if activity:
+        ev["activity"] = activity
     with _lock:
         _state["events"].append(ev)
         _state["events"] = _state["events"][-500:]
+        prev_level = _state.get("evidence_level", "L0")
+        if evidence_level in ("L1", "L2", "L3") and \
+                evidence_level > prev_level:
+            _state["evidence_level"] = evidence_level
+            ev["evidence_rose"] = f"{prev_level}->{evidence_level}"
+    if _capture and not _capturing_rule_shot.is_set():
+        try:
+            maybe_capture_rule_match(ev)
+        except Exception:
+            pass  # evidence capture kabhi event pipeline na tore
     return ev
+
+
+def maybe_capture_rule_match(ev: dict, sync: bool = False) -> list:
+    """Event -> rule-match findings + screenshot (cooldown-gated).
+
+    Returns findings created/updated. Capture runs in a thread so a
+    chatty hook never blocks the API Monitor; sync=True for tests."""
+    if match_event_to_rules is None:
+        return []
+    matches = match_event_to_rules(ev)
+    if not matches and ev.get("evidence_rose"):
+        matches = [{"rule_id": None,
+                    "title": f"Evidence level barha "
+                             f"({ev['evidence_rose']})",
+                    "category": ev.get("module") or "system",
+                    "evidence_level": ev.get("evidence_level", "L1"),
+                    "source": ev.get("source", "adb-observed"),
+                    "status": "candidate — analyst verification needed",
+                    "matched_detail": str(ev.get("detail", ""))[:240],
+                    "module": ev.get("module") or "system",
+                    "ts": ev.get("ts", ""),
+                    "activity": ev.get("activity", "")}]
+    created = []
+    for match in matches:
+        with _lock:
+            _state["finding_seq"] += 1
+            finding = {"id": _state["finding_seq"], **match,
+                       "screenshot_id": None, "screenshot_url": None}
+            _state["findings"].append(finding)
+            _state["findings"] = _state["findings"][-200:]
+        created.append(finding)
+        gate_key = match.get("rule_id") or f"evidence-{match['category']}"
+        allowed = (_rule_gate.check_and_mark(
+            gate_key, match.get("activity", ""))
+            if _rule_gate else True)
+        if not allowed:
+            finding["screenshot_note"] = (
+                "duplicate rule+activity cooldown mein hai — "
+                "pehla screenshot hi evidence hai")
+            continue
+
+        def _capture(finding=finding):
+            _capturing_rule_shot.set()
+            try:
+                label = (f"rule-match {finding.get('rule_id') or ''} "
+                         f"{finding.get('title', '')}").strip()
+                r = take_screenshot(label, step="rule-match",
+                                    activity=finding.get("activity", ""),
+                                    kind="rule-match", finding=finding)
+                if r.get("ok"):
+                    shot = r["screenshot"]
+                    with _lock:
+                        finding["screenshot_id"] = shot["id"]
+                        finding["screenshot_url"] = shot["url"]
+                        if shot.get("activity"):
+                            finding["activity"] = shot["activity"]
+                else:
+                    finding["screenshot_note"] = r.get(
+                        "error", "screenshot fail")
+            finally:
+                _capturing_rule_shot.clear()
+
+        if sync:
+            _capture()
+        else:
+            threading.Thread(target=_capture, daemon=True).start()
+    return created
 
 
 def log_event(msg: str, source: str = "adb-observed") -> None:
@@ -752,7 +853,8 @@ def _ui_snapshot() -> tuple[str, dict]:
 
 
 def take_screenshot(label: str = "manual", step: str = "manual",
-                    activity: str = "") -> dict:
+                    activity: str = "", kind: str = "",
+                    finding: dict | None = None) -> dict:
     """Capture frame into gallery + auto explanation (deterministic,
     no LLM/ML): activity, step, visible UI, evidence, next check."""
     frame = get_frame()
@@ -770,18 +872,31 @@ def take_screenshot(label: str = "manual", step: str = "manual",
         evidence = "L1" if _state["hello"] else "L0"
         pkg = _state["pkg"]
         findings = _state.get("findings") or []
+    if finding:
+        evidence = finding.get("evidence_level") or evidence
     explanation = (explain_screenshot(
         label=label, step=step, activity=activity, pkg=pkg, ts=ts, ui=ui,
         evidence_level=evidence, findings=findings)
         if explain_screenshot else {"caption": label})
-    meta = {"id": sid, "label": label, "step": step,
+    kind = kind or ("activity-tester" if step == "activity-tester"
+                    else "manual" if step == "manual" else step)
+    if finding and rule_match_caption:
+        explanation["caption"] = rule_match_caption(
+            finding, activity=activity, ts=ts) + " " + \
+            explanation.get("caption", "")
+        explanation["rule_id"] = finding.get("rule_id")
+        explanation["finding_id"] = finding.get("id")
+    meta = {"id": sid, "label": label, "step": step, "kind": kind,
+            "rule_id": (finding or {}).get("rule_id"),
+            "finding_id": (finding or {}).get("id"),
             "activity": activity, "ts": ts, "bytes": len(png),
             "url": f"/screenshot/{sid}.png", "explanation": explanation}
     with _lock:
         _state["screenshots"].append(meta)
         _state["screenshots"] = _state["screenshots"][-60:]
     record_event("ui", "adb-observed",
-                 f"screenshot {sid}: {explanation.get('caption', label)}")
+                 f"screenshot {sid} [{kind}]: "
+                 f"{explanation.get('caption', label)}", _capture=False)
     return {"ok": True, "screenshot": meta}
 
 
@@ -1025,6 +1140,11 @@ def session_info() -> dict:
                 "events": list(_state["events"][-200:]),
                 "api_modules": API_MODULES,
                 "screenshots": list(_state["screenshots"]),
+                "findings": list(_state["findings"]),
+                "rule_match_screenshots": [
+                    sh for sh in _state["screenshots"]
+                    if sh.get("kind") == "rule-match"],
+                "evidence_level": _state.get("evidence_level", "L0"),
                 "activity_test": _state["activity_test"],
                 "activity_test_running": _state["activity_test_running"],
                 "run_all": {"running": _state["run_all"]["running"],
@@ -1213,7 +1333,17 @@ Findings score honay tak Index <b>N/A</b> rahega, zero nahi. EPSS/LEV determinis
 <b>adb-observed/user/trigger/activity-tester</b> = bahar se dekha gaya.
 Crypto/network/storage/webview hook specs tayyar hain, on-device proof P2/P3 pending hai.</p>
 <div id=log>events loading…</div></div>
-<div class=card><h3>6 · Screenshots gallery — auto explanation</h3><div class=gal id=gallery>
+<div class=card><h3>6 · Screenshots gallery — auto explanation</h3>
+<p class=note><b>Rule-match screenshot sirf tab liya jata hai jab vulnerability/rule
+match ho</b> — har event par nahi. Activity Tester screenshots alag labelled hain.
+Same rule+activity par cooldown mein duplicate screenshot nahi banta.</p>
+<div class=row><select id=galfilter onchange=renderGallery(window._shots||[])>
+<option value="">All screenshots</option>
+<option value="rule-match">Rule-match screenshots</option>
+<option value="activity-tester">Activity Tester screenshots</option>
+<option value="manual">Manual / Run All</option></select></div>
+<div id=findings class=note>Findings: abhi koi rule match nahi howa.</div>
+<div class=gal id=gallery>
 <p class=note>Abhi koi screenshot nahi — Screenshot ya Activity Tester dabao.</p></div></div>
 <div class=card><h3>Kaise use karein / How to use</h3>
 <ol>
@@ -1351,6 +1481,15 @@ async function pollSession(){
   const idx=(s.risk&&s.risk.amasa_index_max)||s.amasa_index_max;
   document.getElementById('score').innerHTML=
    (idx!==null&&idx!==undefined?esc(idx):'N/A')+' <small>/ 100</small>';
+  window._events=s.events||[]; window._shots=s.screenshots||[];
+  renderEvents(); renderGallery(window._shots);
+  const finds=s.findings||[];
+  document.getElementById('findings').innerHTML=finds.length
+   ? '<b>Findings (rule match): '+finds.length+'</b><br>'+finds.slice().reverse().map(f=>
+     esc(f.rule_id||'evidence')+' — '+esc(f.title)+' · '+esc(f.evidence_level)
+     +' · '+esc(f.source)+(f.screenshot_url?' · screenshot ✓':' · screenshot: '
+     +esc(f.screenshot_note||'pending'))).join('<br>')
+   : 'Findings: abhi koi rule match nahi howa — rule match hote hi screenshot khud finding ke sath add ho jayega.';
   document.getElementById('log').textContent=s.log.map(l=>l.ts+' '+l.msg).join('
 ');
  }catch(e){ sessionFails++;
@@ -1422,10 +1561,17 @@ const runAllStop=()=>post('/run-all/stop',{},'Run All Stop');
 const runAllResume=()=>post('/run-all/resume',{},'Run All Resume');
 function renderGallery(shots){
  const g=document.getElementById('gallery');
- if(!shots||!shots.length){g.innerHTML='<p class=note>Abhi koi screenshot nahi — Screenshot, Activity Tester ya Run All dabao. Har screenshot ke neeche auto explanation aayegi.</p>';return;}
- g.innerHTML=shots.slice().reverse().map(sh=>{const ex=sh.explanation||{};
+ const f=(document.getElementById('galfilter')||{}).value||'';
+ const kindOf=sh=>sh.kind||(sh.step==='activity-tester'?'activity-tester':sh.step==='manual'?'manual':sh.step);
+ let list=(shots||[]).filter(sh=>!f||kindOf(sh)===f
+   ||(f==='manual'&&kindOf(sh)==='run-all'));
+ if(!list.length){g.innerHTML='<p class=note>'+(f==='rule-match'
+  ?'Abhi koi rule-match screenshot nahi — jab rule match hoga tabhi screenshot khud liya jayega aur yahan finding ke sath aayega.'
+  :'Is filter mein abhi koi screenshot nahi.')+'</p>';return;}
+ g.innerHTML=list.slice().reverse().map(sh=>{const ex=sh.explanation||{};
   return '<figure style="margin:0 0 14px"><img src="'+esc(sh.url)+'" style="max-width:220px;border:1px solid #dbe4ee;border-radius:8px">'
-  +'<figcaption class=note><b>'+esc(sh.label)+'</b> · '+esc(sh.ts)+'<br>'
+  +'<figcaption class=note><b>['+esc(kindOf(sh))+(sh.rule_id?' · '+esc(sh.rule_id):'')+'] '
+  +esc(sh.label)+'</b> · '+esc(sh.ts)+'<br>'
   +esc(ex.caption||'explanation nahi hai')
   +'<br><small>Activity: '+esc(ex.activity||sh.activity||'-')+' · Step: '+esc(ex.step||sh.step||'-')
   +' · Evidence: '+esc(ex.evidence_level||'-')
@@ -1606,6 +1752,17 @@ class Handler(BaseHTTPRequestHandler):
                 str(data.get("apk_url", "")), str(data.get("pkg", ""))),
             "/run-all/stop": do_run_all_stop,
             "/run-all/resume": do_run_all_resume,
+            "/api/event": lambda: {"ok": True, "event": record_event(
+                str(data.get("module") or
+                    classify_module(str(data.get("detail", "")))),
+                str(data.get("source") or "adb-observed")
+                if str(data.get("source") or "") in
+                ("agent-hook", "adb-observed", "user", "trigger",
+                 "activity-tester") else "adb-observed",
+                str(data.get("detail", "")),
+                evidence_level=str(data.get("evidence_level", "")),
+                activity=str(data.get("activity", ""))),
+                "findings": list(_state["findings"][-5:])},
         }
         fn = routes.get(self.path.split("?", 1)[0])
         if not fn:
