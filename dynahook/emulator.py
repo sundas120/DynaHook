@@ -29,6 +29,7 @@ import sys
 import threading
 import time
 import urllib.request
+import zipfile
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
@@ -738,7 +739,9 @@ def install_apk(apk, pkg=None, sdk=None):
     print(f"Installing {local} (adb install -r)...")
     rc, out = _run([adb, "install", "-r", str(local)], timeout=300)
     if rc != 0 or "Failure" in out:
-        raise EmulatorError(f"adb install failed (rc={rc}): {out[-500:]}")
+        why = explain_install_failure(out)
+        raise EmulatorError(f"adb install failed (rc={rc}): {out[-500:]}"
+                            + (f"\nWajah/fix: {why}" if why else ""))
     print(f"Installed {pkg or local.name}.")
     return {"apk": str(local), "pkg": pkg or "", "out": out}
 
@@ -844,6 +847,127 @@ def _export_sdk_env(sdk):
             dirs + [os.environ.get("PATH", "")])
 
 
+def inspect_apk(path):
+    """Preflight a local APK *before* the slow emulator boot.
+
+    Returns {"ok", "errors", "warnings", "abis", "size_mb"}. Errors are
+    things adb install would certainly reject minutes later (not a zip,
+    an .apks/.xapk bundle, a split-config APK, no manifest/dex), so the
+    command stops now with the exact fix instead of booting first.
+    Warnings may still install (e.g. ARM-only native libraries on this
+    x86_64 emulator depend on native translation), so they never block.
+    """
+    p = Path(path).expanduser()
+    result = {"ok": True, "errors": [], "warnings": [], "abis": [],
+              "size_mb": 0.0}
+    try:
+        size = p.stat().st_size
+    except OSError as e:
+        result["errors"].append(f"APK parhi nahi ja saki: {e}")
+        result["ok"] = False
+        return result
+    result["size_mb"] = round(size / (1024 * 1024), 1)
+    if size == 0:
+        result["errors"].append(
+            "APK file khaali hai (0 bytes) — download adhoora lagta hai, "
+            "dobara download karo.")
+        result["ok"] = False
+        return result
+    if p.suffix.lower() in (".apks", ".xapk", ".apkm"):
+        result["errors"].append(
+            f"Ye {p.suffix} bundle hai, single APK nahi — is ke andar "
+            "base.apk + split APKs hote hain jo adb install -r se nahi "
+            "lagte. Universal/single APK do, ya bundle se base.apk "
+            "nikaal kar wo do.")
+        result["ok"] = False
+        return result
+    if p.name.lower().startswith(("split_config", "config.")) \
+            and p.suffix.lower() == ".apk":
+        result["errors"].append(
+            "Ye split-config APK lagti hai (sirf ek hissa), poori app "
+            "nahi — base.apk do, warna install fail hoga.")
+        result["ok"] = False
+        return result
+    if not zipfile.is_zipfile(p):
+        result["errors"].append(
+            "Ye file APK (zip) nahi hai — ghalat file select ho gayi ya "
+            "download corrupt hai. Sahi .apk dobara download karo.")
+        result["ok"] = False
+        return result
+    try:
+        with zipfile.ZipFile(p) as zf:
+            names = zf.namelist()
+    except (OSError, zipfile.BadZipFile) as e:
+        result["errors"].append(f"APK khul nahi saki (corrupt?): {e}")
+        result["ok"] = False
+        return result
+    if "AndroidManifest.xml" not in names:
+        inner = [n for n in names if n.lower().endswith(".apk")]
+        if inner:
+            result["errors"].append(
+                "Is file ke andar aur APKs hain (bundle hai), ye khud "
+                "installable APK nahi. Andar wali base.apk nikaal kar "
+                "wo do, ya universal APK download karo.")
+        else:
+            result["errors"].append(
+                "APK mein AndroidManifest.xml nahi mila — ye sahi "
+                "Android app nahi lagti, sahi .apk do.")
+        result["ok"] = False
+        return result
+    if not any(re.fullmatch(r"classes\d*\.dex", n) for n in names):
+        result["errors"].append(
+            "APK mein classes.dex nahi mila — ye adhoori/split file "
+            "lagti hai, poori base/universal APK do.")
+        result["ok"] = False
+        return result
+    abis = sorted({n.split("/")[1] for n in names
+                   if n.startswith("lib/") and len(n.split("/")) > 2
+                   and n.split("/")[1]})
+    result["abis"] = abis
+    if abis and not ({"x86_64", "x86"} & set(abis)):
+        result["warnings"].append(
+            f"Native libraries sirf {', '.join(abis)} ki hain, x86_64 "
+            "nahi — ye emulator x86_64 hai, to install "
+            "INSTALL_FAILED_NO_MATCHING_ABIS par ruk sakta hai (native "
+            "translation ho to chal bhi sakti hai). Fail ho to isi app "
+            "ki universal/x86_64 APK laani hogi, ARM wali nahi chalegi.")
+    if result["size_mb"] > 500:
+        result["warnings"].append(
+            f"APK bari hai ({result['size_mb']} MB) — install mein waqt "
+            "lagega aur emulator disk par jagah chahiye hogi.")
+    return result
+
+
+_INSTALL_FAILURE_FIXES = (
+    ("INSTALL_FAILED_NO_MATCHING_ABIS",
+     "APK ki native libraries is x86_64 emulator se match nahi kartin "
+     "(ARM-only APK hai). Isi app ki universal/x86_64 APK do."),
+    ("INSTALL_FAILED_UPDATE_INCOMPATIBLE",
+     "Ye app pehle se mukhtalif signature ke sath installed hai. "
+     "Emulator mein purani app uninstall karo, phir dobara run karo."),
+    ("INSTALL_FAILED_INSUFFICIENT_STORAGE",
+     "Emulator ki disk full hai. Kuch apps/data delete karo ya AVD "
+     "dobara banao, phir run karo."),
+    ("INSTALL_FAILED_OLDER_SDK",
+     "APK ko Android 11 (API 30) se naye version ki zaroorat hai; ye "
+     "emulator API 30 hai, is app ki purani/API-30 compatible APK do."),
+    ("INSTALL_PARSE_FAILED",
+     "APK parse nahi hui — file corrupt ya split/bundle ka hissa hai. "
+     "Poori base/universal APK dobara download karke do."),
+    ("INSTALL_FAILED_INVALID_APK",
+     "APK invalid hai — corrupt ya adhoori file hai, dobara download "
+     "karke do."),
+)
+
+
+def explain_install_failure(out):
+    """Plain-language fix for a known adb install failure, else ""."""
+    for code, fix in _INSTALL_FAILURE_FIXES:
+        if code in (out or ""):
+            return f"{code}: {fix}"
+    return ""
+
+
 def choose_console_port(preferred=8765, attempts=20):
     """First free localhost port at/after ``preferred``.
 
@@ -894,6 +1018,22 @@ def run_console(apk=None, pkg=None, port=8765, headless=False, auto=False,
               "Sahi path do, maslan: dynahook emulator --apk "
               "~/Downloads/app.apk")
         return 2
+    if apk and not re.match(r"https?://", apk):
+        # Same preflight for the file itself: a bundle/split/corrupt or
+        # ARM-only APK must be named now, not after minutes of booting
+        # and a cryptic adb install failure.
+        info = inspect_apk(apk)
+        for warning in info["warnings"]:
+            print(f"WARNING: {warning}")
+        if not info["ok"]:
+            for error in info["errors"]:
+                print(f"ERROR: {error}")
+            print("Emulator boot nahi kiya — pehle sahi APK do, phir "
+                  "dobara chalao.")
+            return 2
+        print(f"APK check OK: {info['size_mb']} MB"
+              + (f", native ABIs: {', '.join(info['abis'])}"
+                 if info["abis"] else ", no native libraries"))
     chosen_port = choose_console_port(port)
     if chosen_port is None:
         print(f"ERROR: ports {port}-{port + 19} sab busy hain. Purana "

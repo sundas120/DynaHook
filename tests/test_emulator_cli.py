@@ -225,3 +225,95 @@ def test_install_sh_bash_syntax_and_help():
     assert p.returncode == 0, p.stderr
     assert "--with-emulator" in p.stdout
     assert "dynahook emulator" in p.stdout
+
+
+# --- console port preflight (old console still running) ---------------------
+
+def test_choose_console_port_skips_busy_port():
+    import socket as _socket
+    with _socket.socket() as busy:
+        busy.bind(("127.0.0.1", 0))
+        busy.listen(1)
+        port = busy.getsockname()[1]
+        assert emulator.choose_console_port(port) == port + 1
+
+
+def test_choose_console_port_free_port_unchanged():
+    import socket as _socket
+    with _socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    assert emulator.choose_console_port(port) == port
+
+
+def test_run_console_missing_apk_fails_before_boot(monkeypatch, capsys):
+    monkeypatch.setattr(emulator, "_exists", lambda path: False)
+    monkeypatch.setattr(emulator, "boot_emulator",
+                        lambda *a, **k: pytest.fail("must not boot"))
+    rc = emulator.run_console(apk="/nope/app.apk")
+    assert rc == 2
+    assert "APK nahi mili" in capsys.readouterr().out
+
+
+# --- APK preflight (bundle/split/corrupt/ARM-only caught before boot) -------
+
+def _make_apk(path, entries):
+    import zipfile as _zipfile
+    with _zipfile.ZipFile(path, "w") as zf:
+        for name in entries:
+            zf.writestr(name, b"x")
+    return str(path)
+
+
+def test_inspect_apk_ok_x86_64(tmp_path):
+    apk = _make_apk(tmp_path / "app.apk",
+                    ["AndroidManifest.xml", "classes.dex",
+                     "lib/x86_64/libx.so"])
+    info = emulator.inspect_apk(apk)
+    assert info["ok"] and info["errors"] == [] and info["warnings"] == []
+    assert info["abis"] == ["x86_64"]
+
+
+def test_inspect_apk_arm_only_warns_not_blocks(tmp_path):
+    apk = _make_apk(tmp_path / "app.apk",
+                    ["AndroidManifest.xml", "classes2.dex",
+                     "lib/arm64-v8a/libx.so"])
+    info = emulator.inspect_apk(apk)
+    assert info["ok"] and info["abis"] == ["arm64-v8a"]
+    assert any("NO_MATCHING_ABIS" in w for w in info["warnings"])
+
+
+def test_inspect_apk_bundle_split_and_corrupt(tmp_path):
+    bundle = _make_apk(tmp_path / "app.apks", ["base.apk"])
+    assert not emulator.inspect_apk(bundle)["ok"]
+    inner = _make_apk(tmp_path / "app.apk", ["base.apk", "split.apk"])
+    info = emulator.inspect_apk(inner)
+    assert not info["ok"] and "base.apk" in info["errors"][0]
+    split = _make_apk(tmp_path / "split_config.arm64_v8a.apk",
+                      ["AndroidManifest.xml", "classes.dex"])
+    assert not emulator.inspect_apk(split)["ok"]
+    junk = tmp_path / "junk.apk"
+    junk.write_bytes(b"not a zip")
+    assert not emulator.inspect_apk(str(junk))["ok"]
+    empty = tmp_path / "empty.apk"
+    empty.write_bytes(b"")
+    assert not emulator.inspect_apk(str(empty))["ok"]
+    nodex = _make_apk(tmp_path / "nodex.apk", ["AndroidManifest.xml"])
+    assert not emulator.inspect_apk(nodex)["ok"]
+
+
+def test_run_console_bad_apk_fails_before_boot(tmp_path, monkeypatch, capsys):
+    apk = _make_apk(tmp_path / "app.apks", ["base.apk"])
+    monkeypatch.setattr(emulator, "boot_emulator",
+                        lambda *a, **k: pytest.fail("must not boot"))
+    rc = emulator.run_console(apk=apk)
+    assert rc == 2
+    assert "bundle" in capsys.readouterr().out
+
+
+def test_explain_install_failure_known_and_unknown():
+    assert "universal/x86_64" in emulator.explain_install_failure(
+        "Failure [INSTALL_FAILED_NO_MATCHING_ABIS]")
+    assert "uninstall" in emulator.explain_install_failure(
+        "Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE]")
+    assert emulator.explain_install_failure("something else") == ""
