@@ -617,7 +617,8 @@ def offline_placeholder_png() -> bytes:
                      "nahi ho rahi.", "", "Fix:", "dynahook emulator",
                      "--doctor chalao,", "phir dynahook emulator",
                      "--apk app.apk", "", "VMware: VT-x tick +",
-                     "Memory 8 GB"]
+                     "Memory min 4 GB",
+                     "(8 GB recommended)"]
             y = 180
             for line in lines:
                 d.text((40, y), line, fill=(219, 231, 243))
@@ -1369,7 +1370,7 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','
 function reasonText(s){
  if(!s) return '';
  if(s.adb_found===false) return 'adb nahi mila — fix: ./install.sh --with-emulator, phir dynahook emulator --doctor chalao. (adb not found in PATH/SDK)';
- if(s.boot_error) return 'Emulator boot nahi hua: '+s.boot_error+' — VMware VT-x tick + Memory 8 GB check karo, doctor chalao.';
+ if(s.boot_error) return 'Emulator boot nahi hua: '+s.boot_error+' — VMware VT-x tick + Memory min 4 GB (8 GB recommended) check karo, doctor chalao.';
  const scr=s.screen||{};
  if(!s.device_online) return 'Emulator offline hai ('+(s.device_state||'unknown')+')'
    +(s.device_error?': '+s.device_error:'')
@@ -1467,7 +1468,7 @@ async function pollSession(){
    '<b>Resolution</b><span>'+esc(s.resolution)+'</span>'+
    '<b>Emulator RAM / cores</b><span>'+esc(s.emulator_ram_mb||3072)+' MB ('+
      ((s.emulator_ram_mb||3072)/1024).toFixed(1)+' GB) · '+
-     esc(s.emulator_cores||2)+' cores (badalna ho: dynahook emulator --setup)</span>'+
+     esc(s.emulator_cores||2)+' cores — minimum 2 GB / 1 core (slow), recommended 3 GB / 2 cores, max tumhari marzi (badalna ho: dynahook emulator --setup)</span>'+
    '<b>Package</b><span>'+esc(s.pkg)+'</span>'+
    '<b>PID</b><span>'+esc(s.pid||'-')+'</span>'+
    '<b>Device state</b><span><span class="pill '+(s.device_online?'ok':'bad')+'">'+
