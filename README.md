@@ -50,14 +50,17 @@ jati hai aur har run par reuse hoti hai.
 
 | Cheez | Minimum | Recommended |
 |---|---|---|
-| Emulator RAM | **3 GB** (3072 MB) | 4 GB |
-| Emulator processors/cores | **2** | 4 |
-| Kali machine / VMware VM RAM | 5 GB | **8 GB** |
-| Kali machine / VMware VM processors | 3 cores | **4 cores** |
+| Emulator RAM | **2 GB** (2048 MB) | 3–4 GB |
+| Emulator processors/cores | **1** | 2–4 |
+| Kali machine / VMware VM RAM | 4 GB | **8 GB** |
+| Kali machine / VMware VM processors | 2 cores | **4 cores** |
 | Disk free | 10 GB | 20 GB |
 
-VMware par Kali VM ko kam az kam **8 GB RAM + 4 processors** do taake
-emulator ko 3 GB + 2 cores mil sakein aur Kali bhi chalti rahe.
+Maximum RAM/cores user ki marzi hai (host ke liye reserve chhor kar).
+**2 GB / 1 core minimum hai lekin emulator slow chalega; recommended
+3 GB RAM + 2 cores hai.** VMware par Kali VM ko kam az kam
+**4 GB RAM + 2 processors** do (recommended 8 GB + 4) taake emulator
+ko uski RAM/cores mil sakein aur Kali bhi chalti rahe.
 
 ```bash
 dynahook emulator --setup                 # RAM/cores dobara choose karo
