@@ -35,3 +35,22 @@ dynahook activity-test --apk app.apk               # launch + screenshots
   source likha hota hai. **Frida parity claim nahi hai.**
 - Evidence L1 hello par; L2/L3 sirf asal runtime evidence par.
 - AMASA Index findings score honay tak N/A, zero nahi.
+
+
+## Run All — saaray tests auto (aik aik nahi)
+
+Console par **▶ Run All Tests** aik button hai, ya CLI:
+
+```bash
+dynahook emulator --apk app.apk --run-all   # boot + console + saaray tests auto
+dynahook run-all --apk app.apk              # chal rahe emulator par saaray tests
+```
+
+Sequence: Connect check → Install → Inject Agent + Hello → Activity
+Tester (exported) → Auto Explore → API Monitor collect → Screenshot →
+Report export. Har step ka tick console par live aata hai. **Stop**
+kabhi bhi; beech mein manual tap/key karoge to auto **pause** ho jayega
+(manual takeover), **Resume Auto** se aage chalega. Connect/Install
+fail ho to baqi steps skip with wajah; summary mein evidence (L1 sirf
+agent hello par) aur AMASA Index N/A (findings score nahi huay) sach
+likha aata hai. Events source-tagged rehte hain.
