@@ -156,7 +156,15 @@ def build_report(session: dict) -> dict:
         "activity_test": session.get("activity_test"),
         "run_all": session.get("run_all"),
         "events": session.get("events", []),
+        "findings": session.get("findings", []),
         "screenshots": session.get("screenshots", []),
+        "rule_match_screenshots": [sh for sh in
+                                   session.get("screenshots", [])
+                                   if sh.get("kind") == "rule-match"],
+        "activity_tester_screenshots": [sh for sh in
+                                        session.get("screenshots", [])
+                                        if sh.get("kind") ==
+                                        "activity-tester"],
         "evidence_level": "L1" if session.get("hello") else "L0",
         "honest_limits": [
             "Agent hello proven on-device (P1).",
@@ -184,12 +192,31 @@ def report_html(report: dict) -> str:
         acts += (f"<tr><td>{esc(r.get('activity'))}</td>"
                  f"<td>{'started' if r.get('started') else 'failed'}</td>"
                  f"<td>{esc(r.get('error'))}</td></tr>")
+    finds = ""
+    shots_by_id = {sh.get("id"): sh
+                   for sh in report.get("screenshots", []) or []}
+    for f in report.get("findings", []) or []:
+        sh = shots_by_id.get(f.get("screenshot_id")) or {}
+        ex = sh.get("explanation") or {}
+        img = (f"<br><img src='{esc(sh.get('url'))}' "
+               f"style='max-width:270px;border:1px solid #dbe4ee'>"
+               if sh.get("url") else "<br><i>screenshot nahi hai "
+               "(cooldown duplicate ya capture fail)</i>")
+        finds += (f"<div style='margin:12px 0'><b>{esc(f.get('rule_id'))}"
+                  f" — {esc(f.get('title'))}</b> · {esc(f.get('category'))}"
+                  f" · Evidence {esc(f.get('evidence_level'))} · source "
+                  f"{esc(f.get('source'))} · {esc(f.get('status'))}<br>"
+                  f"<small>{esc(f.get('ts'))} · activity "
+                  f"{esc(f.get('activity'))} · matched: "
+                  f"{esc(f.get('matched_detail'))}</small>{img}"
+                  f"<p>{esc(ex.get('caption') or '')}</p></div>")
     shots = ""
     for sh in report.get("screenshots", []) or []:
         ex = sh.get("explanation") or {}
         shots += (f"<div style='margin:12px 0'><img src='{esc(sh.get('url'))}' "
                   f"style='max-width:270px;border:1px solid #dbe4ee'>"
-                  f"<p><b>{esc(sh.get('label'))}</b> · {esc(sh.get('ts'))}<br>"
+                  f"<p><b>[{esc(sh.get('kind') or sh.get('step'))}] "
+                  f"{esc(sh.get('label'))}</b> · {esc(sh.get('ts'))}<br>"
                   f"{esc(ex.get('caption') or 'explanation nahi hai')}<br>"
                   f"<small>Activity: {esc(ex.get('activity'))} · Step: "
                   f"{esc(ex.get('step'))} · Evidence: "
@@ -211,7 +238,8 @@ Generated: {esc(report['generated_at'])} · Device: {esc(report.get('device'))}
 <th>Error</th></tr>{acts or '<tr><td colspan=3>not run</td></tr>'}</table>
 <h2>API Monitor events</h2><table><tr><th>Time</th><th>Module</th>
 <th>Source</th><th>Detail</th></tr>{events}</table>
-<h2>Screenshots — auto explanation</h2>{shots or '<p>koi screenshot nahi</p>'}<h2>Honest limits</h2><ul>{limits}</ul>
+<h2>Findings — rule-match screenshot evidence</h2>{finds or '<p>koi rule match nahi howa — is liye koi rule-match screenshot nahi liya gaya</p>'}
+<h2>Screenshots — auto explanation</h2><p>Rule-match, Activity Tester aur manual screenshots alag alag labelled hain.</p>{shots or '<p>koi screenshot nahi</p>'}<h2>Honest limits</h2><ul>{limits}</ul>
 </body></html>"""
 
 
@@ -424,3 +452,163 @@ def run_all_sequence(callbacks, should_stop=None, wait_if_paused=None,
             "summary": (f"{done}/{len(steps)} steps done"
                         + (f", {failed} failed" if failed else "")
                         + (", stopped by user" if stopped else ""))}
+
+
+# ---- Rule-match screenshot evidence -----------------------------------
+# User idea: screenshot tab liya jaye jab vulnerability mili / rule
+# match howa — sirf usi finding ka screenshot add ho. Deterministic
+# pattern matching over API Monitor events (no LLM/ML). A match is a
+# *candidate* finding with screenshot evidence attached; it is NOT a
+# confirmed vulnerability until analyst/runtime validation (evidence
+# level + source say how strong it is). Activity Tester screenshots
+# stay separate, labelled kind="activity-tester".
+_RULE_MATCHERS = [
+    # (regex, rule_id, title, category, evidence_level)
+    (r"\bam-(\d{3})\b", None, None, None, "L1"),  # explicit rule id
+    (r"cipher\.getinstance[^)]*\b(des|3des|rc4)\b|\b(des|rc4)/",
+     "AM-002", "Broken symmetric cipher", "Cryptography", "L2"),
+    (r"\becb\b", "AM-003", "ECB mode for sensitive data",
+     "Cryptography", "L2"),
+    (r"messagedigest\.getinstance[^)]*\b(md5|sha-?1)\b|\b(md5|sha-?1)\b.*(password|signature|integrity)",
+     "AM-001", "Weak security hashing", "Cryptography", "L2"),
+    (r"secretkeyspec|hardcoded (key|secret|credential|password)",
+     "AM-004", "Hardcoded symmetric key", "Cryptography", "L1"),
+    (r"\brandom\b.*(token|otp|password|session|key)|math\.random",
+     "AM-007", "Non-cryptographic PRNG in security flow",
+     "Cryptography", "L1"),
+    (r"http://", "AM-019", "Cleartext communication",
+     "Network and TLS", "L2"),
+    (r"[?&](token|access_token|api_key|password|auth)=",
+     "AM-028", "Authentication token in URL", "Network and TLS", "L2"),
+    (r"trustmanager|checkservertrusted|certificate.*(bypass|accept|ignore)|ssl.*validation.*(disabled|bypass)",
+     "AM-020", "TLS certificate-chain validation bypass",
+     "Network and TLS", "L1"),
+    (r"hostnameverifier|verify\(.*hostname.*\)\s*\{?\s*return true",
+     "AM-021", "TLS hostname verification bypass",
+     "Network and TLS", "L1"),
+    (r"onreceivedsslerror|sslerror.*proceed|handler\.proceed",
+     "AM-065", "WebView SSL error bypass", "WebView", "L2"),
+    (r"addjavascriptinterface", "AM-066",
+     "Unsafe native JavaScript bridge", "WebView", "L1"),
+    (r"setallowfileaccess\(true\)|setallowfileaccessfromfileurls",
+     "AM-069", "Unsafe WebView local file access", "WebView", "L1"),
+    (r"mixed.?content|setmixedcontentmode",
+     "AM-072", "Insecure mixed content", "WebView", "L1"),
+    (r"setwebcontentsdebuggingenabled\(true\)|webview.*debugging.*(enabled|true)",
+     "AM-073", "Production WebView debugging", "WebView", "L1"),
+    (r"log\.[diewv]\b.*(password|token|secret|otp|authorization|cookie)",
+     "AM-032", "Sensitive data in logs", "Storage and secrets", "L2"),
+    (r"sharedpreferences|getsharedpreferences",
+     "AM-033", "Unprotected SharedPreferences secrets",
+     "Storage and secrets", "L1"),
+    (r"sqlite|execsql|rawquery", "AM-034",
+     "Unprotected database secrets", "Storage and secrets", "L1"),
+    (r"getexternalstorage|external.*storage|/sdcard/",
+     "AM-036", "Sensitive data in shared storage",
+     "Storage and secrets", "L1"),
+    (r"clipboard|setprimaryclip", "AM-039",
+     "Sensitive clipboard exposure", "Storage and secrets", "L1"),
+    (r"dexclassloader|pathclassloader.*\.dex|dynamic.*code.*load",
+     "AM-083", "Untrusted dynamic executable code loading",
+     "Code and native security", "L1"),
+    (r"exported activity.*(started|launched)|activity.*started without permission",
+     "AM-047", "Unauthorized exported Activity operation",
+     "Components and IPC", "L1"),
+    (r"debuggable.*true|android:debuggable",
+     "AM-107", "Debuggable production app",
+     "Configuration, privacy and dependencies", "L1"),
+]
+_SECRET_RE = re.compile(
+    r"(?i)\b(token|password|passwd|secret|api[_-]?key|authorization|otp)"
+    r"\s*[:=]\s*\S+")
+
+
+def _redact_detail(detail: str, limit: int = 240) -> str:
+    """Never store a secret value in a finding/screenshot caption."""
+    return _SECRET_RE.sub(r"\1=<redacted>", str(detail or ""))[:limit]
+
+
+def match_event_to_rules(event: dict) -> list[dict]:
+    """API Monitor event -> candidate rule-match findings.
+
+    Only strong, specific signals match (a generic crypto/network event
+    does not). Screenshot/bookkeeping events never match, so capturing
+    a rule-match screenshot cannot retrigger itself. Evidence level
+    rises with the event's own evidence_level when supplied."""
+    detail = str((event or {}).get("detail") or "")
+    low = detail.lower()
+    if not detail or low.startswith("screenshot ") or \
+            "rule-match screenshot" in low or \
+            (event or {}).get("module") == "ui":
+        return []
+    source = (event or {}).get("source") or "adb-observed"
+    supplied = str((event or {}).get("evidence_level") or "")
+    out, seen = [], set()
+    for pattern, rule_id, title, category, level in _RULE_MATCHERS:
+        m = re.search(pattern, low)
+        if not m:
+            continue
+        if rule_id is None:  # explicit AM-xxx in the event text
+            rule_id = f"AM-{m.group(1)}"
+            title, category = f"Rule {rule_id} matched", \
+                str((event or {}).get("module") or "system")
+        if rule_id in seen:
+            continue
+        seen.add(rule_id)
+        ev_level = supplied if supplied in ("L1", "L2", "L3") and \
+            supplied > level else level
+        out.append({
+            "rule_id": rule_id, "title": title, "category": category,
+            "evidence_level": ev_level, "source": source,
+            "status": ("runtime-observed" if source == "agent-hook"
+                       else "candidate — analyst verification needed"),
+            "matched_detail": _redact_detail(detail),
+            "module": (event or {}).get("module") or "system",
+            "ts": (event or {}).get("ts") or "",
+            "activity": (event or {}).get("activity") or "",
+        })
+    return out
+
+
+class RuleMatchScreenshotGate:
+    """Cooldown dedupe: same rule + same activity screenshots only
+    once per cooldown window, so a chatty hook cannot flood the
+    gallery. Pure + clock-injectable for tests."""
+
+    def __init__(self, cooldown_seconds: float = 60.0):
+        self.cooldown = float(cooldown_seconds)
+        self._last: dict[tuple, float] = {}
+
+    def should_capture(self, rule_id: str, activity: str = "",
+                       now: float | None = None) -> bool:
+        now = time.time() if now is None else now
+        last = self._last.get((rule_id, activity or ""))
+        return last is None or (now - last) >= self.cooldown
+
+    def mark(self, rule_id: str, activity: str = "",
+             now: float | None = None) -> None:
+        self._last[(rule_id, activity or "")] = \
+            time.time() if now is None else now
+
+    def check_and_mark(self, rule_id: str, activity: str = "",
+                       now: float | None = None) -> bool:
+        if not self.should_capture(rule_id, activity, now):
+            return False
+        self.mark(rule_id, activity, now)
+        return True
+
+
+def rule_match_caption(finding: dict, activity: str = "",
+                       ts: str = "") -> str:
+    """Roman Urdu + English explanation attached to the screenshot."""
+    return (f"Rule match howa: {finding.get('rule_id')} — "
+            f"{finding.get('title')} ({finding.get('category')}). "
+            f"Isi liye ye screenshot khud liya gaya aur finding ke sath "
+            f"add kar diya. Evidence {finding.get('evidence_level')} · "
+            f"source {finding.get('source')} · status "
+            f"{finding.get('status')}"
+            + (f" · activity {activity}" if activity else "")
+            + (f" · {ts}" if ts else "")
+            + f". Matched event: {finding.get('matched_detail', '')} "
+            "Pattern match confirmed vulnerability nahi hai — analyst "
+            "verification lazmi hai.")
