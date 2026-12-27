@@ -180,6 +180,47 @@ def cmd_manual(args):
     print(out or f"manual {args.action} sent")
     return 0 if ok else 1
 
+def cmd_activity_test(args):
+    """MobSF-style Activity Tester with own AXML parser + adb."""
+    from .apk.axml import manifest_info
+    from .dynamic_workflow import exported_activities, run_activity_tester
+    manifest = manifest_info(args.apk)
+    pkg = args.pkg or manifest.get("package", "")
+    activities = exported_activities(manifest)
+    print(f"{pkg}: {len(activities)} exported activities")
+    for a in activities:
+        print("  " + a)
+    if args.list_only:
+        return 0
+    if not _need_device():
+        return 1
+    import subprocess, pathlib as _pl
+    import shutil as _sh
+    adb_path = lambda: _sh.which('adb')
+    outdir = _pl.Path(args.out); outdir.mkdir(parents=True, exist_ok=True)
+    def adb_fn(*a, timeout=30):
+        pth = adb_path()
+        if not pth:
+            return 1, "adb not found"
+        pr = subprocess.run([pth, *a], capture_output=True, text=True,
+                            timeout=timeout)
+        return pr.returncode, (pr.stdout + pr.stderr).strip()
+    def shot(activity):
+        pth = adb_path()
+        pr = subprocess.run([pth, "exec-out", "screencap", "-p"],
+                            capture_output=True, timeout=20)
+        if pr.returncode == 0 and pr.stdout[:4] == b"\x89PNG":
+            name = activity.rsplit(".", 1)[-1] + ".png"
+            (outdir / name).write_bytes(pr.stdout)
+            return name
+        return None
+    result = run_activity_tester(pkg, activities, adb_fn, screenshot_fn=shot)
+    (outdir / "activity_test.json").write_text(json.dumps(result, indent=2))
+    print(json.dumps({k: result[k] for k in ("pkg", "total", "started",
+                                             "failed")}, indent=2))
+    print(f"screenshots + activity_test.json -> {outdir}")
+    return 0 if result["failed"] == 0 else 1
+
 def cmd_repl(args):
     print("dynahook repl: interactive control lands with P1 agent control "
           "channel verification on emulator.")
@@ -254,6 +295,14 @@ def main(argv=None):
     mn.add_argument("--key", default="back")
     mn.add_argument("--out", default="manual-screenshot.png")
     mn.set_defaults(fn=cmd_manual)
+    act = sub.add_parser("activity-test", help="MobSF-style Activity Tester: "
+                         "launch exported activities + screenshot each")
+    act.add_argument("--apk", required=True)
+    act.add_argument("--pkg", default="")
+    act.add_argument("--out", default="activity-test-output")
+    act.add_argument("--list-only", action="store_true",
+                     help="sirf exported activities list karo, launch nahi")
+    act.set_defaults(fn=cmd_activity_test)
     args = ap.parse_args(argv)
     return args.fn(args)
 
