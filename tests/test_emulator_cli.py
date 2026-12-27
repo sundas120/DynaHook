@@ -195,7 +195,7 @@ def test_cli_emulator_dispatch(monkeypatch):
     assert rc == 7
     assert seen == {"apk": "app.apk", "pkg": "", "port": 9999,
                     "headless": True, "auto": True, "doctor_only": False, "software": False,
-                    "ram": None, "cores": None, "setup": False}
+                    "ram": None, "cores": None, "setup": False, "run_all": False}
     rc = cli.main(["emulator", "--doctor", "--window"])
     assert rc == 7
     assert seen["doctor_only"] is True and seen["headless"] is False
