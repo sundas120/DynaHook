@@ -43,11 +43,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 try:
     from dynahook.dynamic_workflow import (
         API_MODULES, build_report, classify_module, exported_activities,
-        report_html, run_activity_tester, workflow_status)
+        report_html, run_activity_tester, run_all_sequence,
+        summarize_events, workflow_status)
 except Exception:  # server still runs standalone; workflow extras off
     API_MODULES = ["crypto", "network", "storage", "webview", "ui",
                    "activity", "instrument", "system"]
     build_report = report_html = run_activity_tester = None
+    run_all_sequence = summarize_events = None
     exported_activities = lambda m: list(m.get("activities", []))
     classify_module = lambda t: "system"
     workflow_status = lambda **kw: []
@@ -105,7 +107,12 @@ _state = {
     "installed": False, "explored": False, "report_exported": False,
     "events": [], "screenshots": [], "shot_data": {}, "shot_seq": 0,
     "activity_test": None, "activity_test_running": False,
+    # Run All: saaray tests auto sequence mein
+    "run_all": {"running": False, "paused": False, "steps": [],
+                "summary": None},
 }
+_run_all_stop = threading.Event()
+_run_all_pause = threading.Event()  # set = paused (manual takeover)
 _lock = threading.Lock()
 
 
@@ -546,7 +553,22 @@ def _reset_screen_cache() -> None:
                       last_frame_error="", frame_count=0)
 
 
+def _manual_takeover(action: str) -> None:
+    """Manual control kabhi band nahi: Run All chal raha ho to user ke
+    tap/key/swipe/text par auto pause ho jata hai, Resume se aage."""
+    with _lock:
+        running = _state["run_all"]["running"]
+        paused = _state["run_all"]["paused"]
+        if running and not paused:
+            _state["run_all"]["paused"] = True
+            _run_all_pause.set()
+    if running and not paused:
+        log_event(f"manual takeover ({action}) — Run All pause ho gaya, "
+                  "Resume dabao to auto aage chalega", source="user")
+
+
 def do_tap(x_frac: float, y_frac: float) -> dict:
+    _manual_takeover("tap")
     _state["explored"] = True
     w, h = device_size()
     x, y = scale_tap(x_frac, y_frac, w, h)
@@ -560,6 +582,7 @@ KEYS = {"back": "4", "home": "3", "recents": "187", "enter": "66",
 
 
 def do_key(name: str) -> dict:
+    _manual_takeover("key")
     code = KEYS.get(name)
     if not code:
         return {"ok": False, "error": f"unknown key {name}"}
@@ -569,6 +592,7 @@ def do_key(name: str) -> dict:
 
 
 def do_swipe(direction: str) -> dict:
+    _manual_takeover("swipe")
     w, h = device_size()
     cx, cy = w // 2, h // 2
     pts = {"up": (cx, int(h * 0.75), cx, int(h * 0.25)),
@@ -585,17 +609,49 @@ def do_swipe(direction: str) -> dict:
 
 
 def do_text(text: str) -> dict:
+    _manual_takeover("text")
     safe = text.replace(" ", "%s")
     rc, out = adb("shell", "input", "text", safe, timeout=15)
     log_event(f"user text ({len(text)} chars) rc={rc}", source="user")
     return {"ok": rc == 0, "chars": len(text), "out": out[-200:]}
 
 
-def _auto_explore(pkg: str) -> None:
+def _wait_if_paused() -> None:
+    while _run_all_pause.is_set() and not _run_all_stop.is_set():
+        time.sleep(0.3)
+
+
+def _auto_explore_sync(pkg: str) -> dict:
+    """Monkey auto-explore, Stop par process kill, pause par wait."""
     log_event(f"auto-explore started for {pkg} (monkey seed 42, 200 events)", source="trigger")
-    rc, out = adb("shell", "monkey", "-p", pkg, "--seed", "42",
-                  "--throttle", "200", "-v", "200", timeout=300)
+    path = adb_path()
+    if not path:
+        return {"ok": False, "detail": ADB_NOT_FOUND}
+    try:
+        proc = subprocess.Popen(
+            [path, "shell", "monkey", "-p", pkg, "--seed", "42",
+             "--throttle", "200", "-v", "200"],
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    except Exception as e:
+        return {"ok": False, "detail": f"monkey start fail: {e}"}
+    deadline = time.time() + 300
+    while proc.poll() is None:
+        if _run_all_stop.is_set():
+            proc.kill()
+            log_event("auto-explore stopped by user", source="user")
+            return {"ok": False, "stopped": True,
+                    "detail": "user ne Stop dabaya"}
+        if time.time() > deadline:
+            proc.kill()
+            return {"ok": False, "detail": "auto-explore timeout 300s"}
+        time.sleep(0.5)
+    rc = proc.returncode
     log_event(f"auto-explore finished rc={rc}; manual control open", source="trigger")
+    return {"ok": rc == 0, "detail": f"monkey 200 events rc={rc}"}
+
+
+def _auto_explore(pkg: str) -> None:
+    _auto_explore_sync(pkg)
     with _lock:
         _state["auto_running"] = False
 
@@ -693,7 +749,7 @@ def take_screenshot(label: str = "manual") -> dict:
     return {"ok": True, "screenshot": meta}
 
 
-def _activity_tester_thread(pkg: str) -> None:
+def _run_activity_tester_sync(pkg: str) -> dict:
     try:
         apk = "/tmp/session.apk"
         if not os.path.exists(apk):
@@ -708,6 +764,8 @@ def _activity_tester_thread(pkg: str) -> None:
             raise RuntimeError("dynamic_workflow module unavailable")
         result = run_activity_tester(
             pkg, activities, adb,
+            should_stop=_run_all_stop.is_set,
+            wait_if_paused=_wait_if_paused,
             screenshot_fn=lambda act: (take_screenshot(
                 f"activity: {act.rsplit('.', 1)[-1]}")
                 .get("screenshot") or {}).get("id"),
@@ -719,18 +777,32 @@ def _activity_tester_thread(pkg: str) -> None:
             _state["activity_test"] = result
         log_event(f"activity tester done: {result['started']}/"
                   f"{result['total']} started", source="activity-tester")
+        return {"ok": True, "activity_test": result,
+                "detail": f"{result['started']}/{result['total']} "
+                          "exported activities started"}
     except Exception as e:
         with _lock:
             _state["activity_test"] = {"pkg": pkg, "total": 0,
                                        "started": 0, "failed": 0,
                                        "results": [], "error": str(e)}
         log_event(f"activity tester error: {e}", source="activity-tester")
+        return {"ok": False, "detail": f"activity tester error: {e}"}
+
+
+def _activity_tester_thread(pkg: str) -> None:
+    try:
+        _run_activity_tester_sync(pkg)
     finally:
         with _lock:
             _state["activity_test_running"] = False
 
 
 def do_activity_test(pkg: str = "") -> dict:
+    dev = device_status()
+    if not dev["online"]:
+        return {"ok": False, "error": "emulator offline hai — pehle "
+                "dynahook emulator chalao, phir Activity Tester "
+                f"({dev.get('state', 'unknown')}: {dev.get('error', '')})"}
     with _lock:
         if _state["activity_test_running"]:
             return {"ok": False, "error": "activity tester already running"}
@@ -739,6 +811,148 @@ def do_activity_test(pkg: str = "") -> dict:
                      args=(pkg or _state["pkg"],), daemon=True).start()
     return {"ok": True, "msg": "activity tester chal raha hai — "
                                "exported activities launch + screenshot"}
+
+
+def _run_all_thread(apk_url: str, pkg: str) -> None:
+    def on_step(steps):
+        with _lock:
+            _state["run_all"]["steps"] = steps
+
+    def cb_connect():
+        dev = device_status()
+        return {"ok": dev["online"],
+                "detail": ("emulator online" if dev["online"] else
+                           f"emulator offline ({dev['state']}): "
+                           f"{dev['error']} — dynahook emulator chalao")}
+
+    def cb_install():
+        if apk_url:
+            r = do_install(apk_url, pkg)
+            return {"ok": r.get("ok", False),
+                    "detail": f"installed {pkg}" if r.get("ok")
+                    else f"install fail: {r.get('error') or r.get('out', '')}"}
+        rc, out = adb("shell", "pm", "path", pkg, timeout=15)
+        ok = rc == 0 and "package:" in out
+        if ok:
+            with _lock:
+                _state["installed"] = True
+        return {"ok": ok, "detail": f"{pkg} pehle se installed hai"
+                if ok else f"{pkg} installed nahi aur APK URL bhi nahi diya"}
+
+    def cb_inject():
+        r = do_inject()
+        return {"ok": r.get("ok", False), "hello": r.get("hello"),
+                "detail": f"DYNAHOOK_HELLO pid={r.get('pid')}"
+                if r.get("ok") else "hello nahi aaya — agent inject "
+                "check karo (P1 hello proven hai, app crash ho sakta hai)"}
+
+    def cb_activity():
+        with _lock:
+            if _state["activity_test_running"]:
+                return {"ok": False, "detail": "activity tester pehle se chal raha hai"}
+            _state["activity_test_running"] = True
+        try:
+            return _run_activity_tester_sync(pkg)
+        finally:
+            with _lock:
+                _state["activity_test_running"] = False
+
+    def cb_explore():
+        _state["explored"] = True
+        with _lock:
+            _state["auto_running"] = True
+        try:
+            return _auto_explore_sync(pkg)
+        finally:
+            with _lock:
+                _state["auto_running"] = False
+
+    def cb_api():
+        with _lock:
+            events = list(_state["events"])
+        summary = summarize_events(events) if summarize_events else {}
+        log_event(f"API monitor collect: {summary.get('total', 0)} events "
+                  f"by_source={summary.get('by_source', {})}",
+                  source="trigger")
+        return {"ok": True, "events_summary": summary,
+                "detail": f"{summary.get('total', 0)} events collect "
+                          "(source-tagged, agent-hook sirf asal hello)"}
+
+    def cb_shot():
+        r = take_screenshot("run-all final")
+        return {"ok": r.get("ok", False), "screenshot": r.get("screenshot"),
+                "detail": "screenshot gallery mein save" if r.get("ok")
+                else r.get("error", "screenshot fail")}
+
+    def cb_report():
+        report = build_report(session_info()) if build_report else {}
+        with _lock:
+            _state["report_exported"] = True
+        return {"ok": bool(report), "report": {
+                    "evidence_level": report.get("evidence_level"),
+                    "events": len(report.get("events", []))},
+                "detail": "report tayyar — Export Report HTML/JSON dabao"}
+
+    callbacks = {"connect": cb_connect, "install": cb_install,
+                 "inject": cb_inject, "activity_test": cb_activity,
+                 "explore": cb_explore, "api_monitor": cb_api,
+                 "screenshot": cb_shot, "report": cb_report}
+    try:
+        if run_all_sequence is None:
+            raise RuntimeError("dynamic_workflow module unavailable")
+        summary = run_all_sequence(
+            callbacks, should_stop=_run_all_stop.is_set,
+            wait_if_paused=_wait_if_paused, on_step=on_step)
+        with _lock:
+            _state["run_all"]["summary"] = summary
+            _state["run_all"]["steps"] = summary["steps"]
+        log_event(f"Run All khatam: {summary['summary']}, evidence "
+                  f"{summary['evidence_level']}, AMASA Index N/A",
+                  source="trigger")
+    except Exception as e:
+        log_event(f"Run All error: {e}", source="trigger")
+        with _lock:
+            _state["run_all"]["summary"] = {"summary": f"error: {e}",
+                                            "steps": _state["run_all"]["steps"]}
+    finally:
+        with _lock:
+            _state["run_all"]["running"] = False
+            _state["run_all"]["paused"] = False
+        _run_all_pause.clear()
+
+
+def do_run_all(apk_url: str = "", pkg: str = "") -> dict:
+    """Aik button: saaray tests auto sequence mein, aik aik nahi."""
+    with _lock:
+        if _state["run_all"]["running"]:
+            return {"ok": False, "error": "Run All pehle se chal raha hai"}
+        _run_all_stop.clear(); _run_all_pause.clear()
+        _state["run_all"] = {"running": True, "paused": False,
+                             "steps": [], "summary": None}
+        pkg = pkg or _state["pkg"]
+        apk_url = apk_url or _state["apk_url"]
+        _state["pkg"] = pkg
+    log_event(f"Run All start: {pkg} — connect>install>inject>activity>"
+              "explore>api-monitor>screenshot>report", source="trigger")
+    threading.Thread(target=_run_all_thread, args=(apk_url, pkg),
+                     daemon=True).start()
+    return {"ok": True, "msg": "Run All chal gaya — saaray tests auto "
+            "sequence mein honge, manual control kabhi bhi le sakte ho "
+            "(auto pause ho jayega), Stop bhi hai"}
+
+
+def do_run_all_stop() -> dict:
+    _run_all_stop.set(); _run_all_pause.clear()
+    log_event("Run All stop requested by user", source="user")
+    return {"ok": True, "msg": "Stop bhej diya — current step ruk jayega"}
+
+
+def do_run_all_resume() -> dict:
+    with _lock:
+        _state["run_all"]["paused"] = False
+    _run_all_pause.clear()
+    log_event("Run All resume — auto testing aage chalegi", source="user")
+    return {"ok": True, "msg": "Resume ho gaya — auto testing aage chalegi"}
 
 
 def session_info() -> dict:
@@ -776,6 +990,10 @@ def session_info() -> dict:
                 "screenshots": list(_state["screenshots"]),
                 "activity_test": _state["activity_test"],
                 "activity_test_running": _state["activity_test_running"],
+                "run_all": {"running": _state["run_all"]["running"],
+                            "paused": _state["run_all"]["paused"],
+                            "steps": list(_state["run_all"]["steps"]),
+                            "summary": _state["run_all"]["summary"]},
                 "workflow_steps": workflow_status(
                     device_online=dev["online"],
                     installed=_state["installed"],
@@ -839,6 +1057,9 @@ ol{margin:6px 0;padding-left:20px;line-height:1.65;font-size:14px}
 .steps{display:flex;flex-wrap:wrap;gap:6px}.step{border:1px solid #dbe4ee;border-radius:99px;padding:5px 11px;font-size:12px;color:#63788f;background:#f8fafc}
 .step.done{background:#e3f0e8;color:#2f6b4f;border-color:#5f8f7b;font-weight:700}
 .step.running{background:#fdf0d8;color:#92580a;border-color:#f59e0b;font-weight:700}
+.step.failed{background:#fbe7e7;color:#9b2c2c;border-color:#e5a3a3;font-weight:700}
+.step.skipped,.step.stopped{background:#eef2f7;color:#63788f}
+button.stop{background:#b91c1c}button.big{font-size:16px;padding:12px 20px;font-weight:800}
 table.evtab{border-collapse:collapse;width:100%;font-size:12px}
 table.evtab td,table.evtab th{border-bottom:1px solid #e8eff6;padding:5px 6px;text-align:left;vertical-align:top}
 .gal{display:flex;flex-wrap:wrap;gap:8px}.gal figure{margin:0;width:104px}
@@ -910,6 +1131,14 @@ source-tagged hain, Frida parity claim nahi.</p></div>
 <input id=customUrl placeholder="Custom APK URL (https://…/app.apk)" style=display:none>
 <input id=customPkg placeholder="Package name (com.example.app)" style=display:none>
 <div class=row>
+<button class="go big" id=runAllBtn onclick=runAll()>▶ Run All Tests — saaray auto</button>
+<button class=stop id=runAllStopBtn onclick=runAllStop() style=display:none>■ Stop</button>
+<button class=alt id=runAllResumeBtn onclick=runAllResume() style=display:none>Resume Auto</button></div>
+<p class=note><b>Aik button, saaray tests auto:</b> Connect → Install → Inject Agent + Hello →
+Activity Tester → Auto Explore → API Monitor → Screenshot → Report. Aik aik dabana nahi parega.
+Beech mein manual tap/key karoge to auto <b>pause</b> ho jayega, Resume se aage chalega. Stop kabhi bhi.</p>
+<div id=runall class=note>Run All abhi nahi chalaya.</div>
+<div class=row>
 <button onclick=install()>Install APK</button>
 <button onclick=inject()>Inject Agent + Hello</button>
 <button class=go onclick=auto()>Auto Explore</button>
@@ -952,7 +1181,7 @@ Crypto/network/storage/webview hook specs tayyar hain, on-device proof P2/P3 pen
 <div class=card><h3>Kaise use karein / How to use</h3>
 <ol>
 <li><b>Phone screen par tap karo</b> — wahi tap real mobile par jayega. Green circle + status line confirm karegi.</li>
-<li><b>Install → Inject Agent + Hello → Auto Explore</b>, phir manual bhi chalao.</li>
+<li><b>▶ Run All Tests</b> dabao — saaray tests auto sequence mein chalenge. Ya aik aik test khud choose karke bhi chala sakte ho.</li>
 <li>Login/secure screen par ruk jaye to manual tap + text se aage barho.</li>
 <li id=expiryNote>Yeh link <b>temporary hai (55 minute)</b> — <b>link kisi ko share mat karo</b>.</li>
 <li>Screen ruk jaye to <b>Reconnect</b> dabao; phir bhi na chale to Muse se naya link mango.</li>
@@ -1143,6 +1372,17 @@ const inject=()=>post('/inject',{},'Inject Agent + Hello');
 const auto=()=>post('/auto',{},'Auto Explore');
 const activityTest=()=>post('/activity-test',{},'Activity Tester');
 const shot=()=>post('/screenshot',{label:'manual'},'Screenshot');
+const runAll=()=>{
+ if(targetEl.value==='custom'){
+  const url=document.getElementById('customUrl').value.trim(),
+        pkg=document.getElementById('customPkg').value.trim();
+  if(!url||!pkg){setStatus('Run All ✗ — custom APK URL aur package dono do');return;}
+  post('/run-all',{apk_url:url,pkg:pkg},'Run All Tests'); return;
+ }
+ const[url,pkg]=targetEl.value.split('|');
+ post('/run-all',{apk_url:url,pkg:pkg},'Run All Tests')};
+const runAllStop=()=>post('/run-all/stop',{},'Run All Stop');
+const runAllResume=()=>post('/run-all/resume',{},'Run All Resume');
 function renderEvents(){const f=document.getElementById('evfilter').value;
  const evs=(window._events||[]).filter(e=>!f||e.module===f).slice(-80).reverse();
  document.getElementById('evbody').innerHTML=evs.length?evs.map(e=>
@@ -1314,6 +1554,10 @@ class Handler(BaseHTTPRequestHandler):
                 str(data.get("pkg", ""))),
             "/screenshot": lambda: take_screenshot(
                 str(data.get("label", "manual"))),
+            "/run-all": lambda: do_run_all(
+                str(data.get("apk_url", "")), str(data.get("pkg", ""))),
+            "/run-all/stop": do_run_all_stop,
+            "/run-all/resume": do_run_all_resume,
         }
         fn = routes.get(self.path.split("?", 1)[0])
         if not fn:
