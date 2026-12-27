@@ -134,9 +134,70 @@ def cmd_emulator(args):
     return run_console(apk=args.apk, pkg=args.pkg, port=args.port,
                        headless=args.headless, auto=args.auto,
                        doctor_only=args.doctor, software=getattr(args,"software",False),
+                       run_all=getattr(args, "run_all", False),
                        ram=getattr(args, "ram", None),
                        cores=getattr(args, "cores", None),
                        setup=getattr(args, "setup", False))
+
+def cmd_run_all(args):
+    """Aik command, saaray dynamic tests auto sequence mein:
+    connect -> install -> inject+hello -> activity tester ->
+    auto explore -> API monitor -> screenshot -> report.
+    Device offline ho to honest blocked summary, koi fake event nahi."""
+    import importlib.util, re as _re
+    root = pathlib.Path(__file__).resolve().parent.parent
+    spec = importlib.util.spec_from_file_location(
+        "device_session_server", root / "scripts/device_session_server.py")
+    srv = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(srv)
+    pkg = args.pkg or ""
+    apk_url = ""
+    if args.apk and _re.match(r"https?://", args.apk):
+        apk_url = args.apk
+    elif args.apk:
+        # local APK: activity tester /tmp/session.apk se parhta hai
+        import shutil as _sh
+        _sh.copyfile(args.apk, "/tmp/session.apk")
+        if not pkg:
+            try:
+                from .apk.axml import manifest_info
+                pkg = manifest_info(args.apk).get("package", "")
+            except Exception:
+                pass
+    pkg = pkg or srv._state["pkg"]
+    print(f"Run All: {pkg} — saaray tests auto, aik aik nahi")
+    result = srv.do_run_all(apk_url, pkg)
+    if not result.get("ok"):
+        print(result.get("error", "Run All start nahi hua")); return 1
+    seen = {}
+    try:
+        while srv._state["run_all"]["running"]:
+            for st in srv._state["run_all"]["steps"]:
+                if seen.get(st["key"]) != st["state"]:
+                    seen[st["key"]] = st["state"]
+                    print(f"  [{st['state']}] {st['label']}"
+                          + (f" — {st['detail']}" if st["detail"] else ""))
+            time.sleep(0.5)
+    except KeyboardInterrupt:
+        srv.do_run_all_stop()
+        print("\nStop bhej diya (Ctrl-C).")
+        time.sleep(1)
+    summary = srv._state["run_all"]["summary"] or {}
+    for st in summary.get("steps", []):
+        print(f"  [{st['state']}] {st['label']}"
+              + (f" — {st['detail']}" if st["detail"] else ""))
+    print(f"Summary: {summary.get('summary', 'incomplete')} · "
+          f"Evidence {summary.get('evidence_level', 'L0')} · "
+          "AMASA Index N/A (findings score nahi huay)")
+    out = pathlib.Path(args.out); out.mkdir(parents=True, exist_ok=True)
+    from .dynamic_workflow import build_report, report_html
+    report = build_report(srv.session_info())
+    (out / "dynahook-dynamic-report.json").write_text(
+        json.dumps(report, indent=2, default=str))
+    (out / "dynahook-dynamic-report.html").write_text(report_html(report))
+    print(f"Report -> {out}/dynahook-dynamic-report.html (+ .json)")
+    return 0 if summary.get("failed", 1) == 0 and not summary.get("stopped") else 1
+
 
 def cmd_serve(args):
     from .web import serve
@@ -271,6 +332,10 @@ def main(argv=None):
                      help="show the emulator window (default)")
     em.add_argument("--auto", action="store_true",
                     help="start auto-exploration after injection")
+    em.add_argument("--run-all", action="store_true",
+                    help="saaray tests auto sequence mein chalao: connect>"
+                    "install>inject>activity>explore>api-monitor>"
+                    "screenshot>report (console par Stop/manual takeover)")
     em.add_argument("--software", action="store_true", help="software emulation -accel off (VMware without nested virt; slow)")
     em.add_argument("--doctor", action="store_true",
                     help="print emulator setup checks only, then exit")
@@ -303,6 +368,13 @@ def main(argv=None):
     act.add_argument("--list-only", action="store_true",
                      help="sirf exported activities list karo, launch nahi")
     act.set_defaults(fn=cmd_activity_test)
+    ra = sub.add_parser("run-all", help="saaray dynamic tests auto "
+                        "sequence mein (aik aik nahi): connect>install>"
+                        "inject>activity>explore>api-monitor>screenshot>report")
+    ra.add_argument("--apk", default="", help="APK file ya http(s) URL")
+    ra.add_argument("--pkg", default="")
+    ra.add_argument("--out", default="run-all-output")
+    ra.set_defaults(fn=cmd_run_all)
     args = ap.parse_args(argv)
     return args.fn(args)
 
