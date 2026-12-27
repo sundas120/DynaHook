@@ -8,11 +8,11 @@ off hai to `/dev/kvm` nahi banta aur emulator boot nahi hota.
 
 1. Kali VM ko **Shut Down** karo (suspend nahi, proper shutdown).
 2. VMware mein VM select karo → **VM → Settings**.
-3. **Processors**: Number of processors ≥ 2, cores ≥ 4 total.
+3. **Processors**: kam az kam **2 cores** total do (recommended 4).
    **"Virtualize Intel VT-x/EPT or AMD-V/RVI"** par tick lagao.
    (Screenshot description: Processors page ke neechay "Virtualization
    engine" section mein ye checkbox hota hai.)
-4. **Memory**: kam az kam **8 GB** (8192 MB) do.
+4. **Memory**: kam az kam **4 GB** (4096 MB) do, recommended **8 GB**.
 5. **Display**: "Accelerate 3D graphics" on kar do (optional).
 6. OK → VM dobara start karo.
 
@@ -47,7 +47,7 @@ Ye `-accel off -gpu swiftshader_indirect` ke sath software emulation hai:
 boot 5–15 minute lag sakta hai, UI slow hoga, lekin chalega. KVM na ho to
 `dynahook emulator` khud bhi software mode par chala jata hai, hard fail nahi karta.
 
-## 3b. Emulator RAM / processors setup (minimum 3 GB + 2 cores)
+## 3b. Emulator RAM / processors setup (minimum 2 GB + 1 core)
 
 Setup ke doran (`./install.sh --with-emulator` ya pehli dafa
 `dynahook emulator`) host ki RAM/cores dikha kar poocha jata hai emulator
@@ -59,13 +59,15 @@ mein allocated RAM/cores dikhte hain.
 
 | Cheez | Minimum | Recommended |
 |---|---|---|
-| Emulator RAM | **3 GB** (3072 MB) | 4 GB |
-| Emulator processors/cores | **2** | 4 |
-| Kali VMware VM RAM | 5 GB | **8 GB** |
-| Kali VMware VM processors | 3 cores | **4 cores** |
+| Emulator RAM | **2 GB** (2048 MB) | 3–4 GB |
+| Emulator processors/cores | **1** | 2–4 |
+| Kali VMware VM RAM | 4 GB | **8 GB** |
+| Kali VMware VM processors | 2 cores | **4 cores** |
 
-VM ko kam az kam **8 GB RAM + 4 processors** do taake emulator ko
-3 GB + 2 cores mil sakein. Doctor (`dynahook emulator --doctor`) host
+Maximum RAM/cores user ki marzi hai (host reserve tak). **2 GB / 1 core
+minimum hai lekin emulator slow chalega; recommended 3 GB + 2 cores.**
+VM ko kam az kam **4 GB RAM + 2 processors** do (recommended 8 GB + 4)
+taake emulator ko uski RAM/cores mil sakein. Doctor (`dynahook emulator --doctor`) host
 RAM/cores check karke exact fix batata hai agar kam hon.
 
 ```bash
@@ -74,7 +76,7 @@ dynahook emulator --ram 4096 --cores 4    # MB mein
 dynahook emulator --ram 4GB --cores 4     # GB mein bhi chalega
 ```
 
-3 GB / 2 cores se kam doge to minimum set ho jayega warning ke sath;
+2 GB / 1 core se kam doge to minimum set ho jayega warning ke sath;
 host se zyada doge to host ke liye 2 GB / 1 core reserve karke had lag
 jayegi. Emulator pehle se chal raha ho to nayi RAM/cores aglay boot par
 apply honge.
