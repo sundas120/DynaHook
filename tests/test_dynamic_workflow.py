@@ -105,3 +105,57 @@ def test_server_workflow_surface():
     ev = srv.record_event("crypto", "adb-observed", "Cipher observed")
     assert ev["source"] == "adb-observed"  # never faked as agent-hook
     assert srv.session_info()["events"][-1]["module"] == "crypto"
+
+
+def test_run_all_sequence_all_auto():
+    from dynahook.dynamic_workflow import run_all_sequence, summarize_events
+    order = []
+    callbacks = {k: (lambda k=k: order.append(k) or {"ok": True,
+                 "detail": k, **({"hello": {"pid": 1}} if k == "inject" else {})})
+                 for k in ("connect", "install", "inject", "activity_test",
+                           "explore", "api_monitor", "screenshot", "report")}
+    seen = []
+    summary = run_all_sequence(callbacks, on_step=lambda s: seen.append(
+        [r["state"] for r in s]))
+    assert order == ["connect", "install", "inject", "activity_test",
+                     "explore", "api_monitor", "screenshot", "report"]
+    assert summary["done"] == 8 and summary["evidence_level"] == "L1"
+    assert summary["amasa_index"] is None  # N/A, never zero
+    assert any("running" in states for states in seen)  # live ticks
+    ev = summarize_events([{"module": "instrument", "source": "agent-hook"},
+                           {"module": "ui", "source": "user"}])
+    assert ev["by_source"] == {"agent-hook": 1, "user": 1}
+
+
+def test_run_all_critical_failure_skips_rest_and_stop():
+    from dynahook.dynamic_workflow import run_all_sequence
+    summary = run_all_sequence({
+        "connect": lambda: {"ok": False, "detail": "offline"}})
+    states = {r["key"]: r["state"] for r in summary["steps"]}
+    assert states["connect"] == "failed"
+    assert states["install"] == states["report"] == "skipped"
+    assert summary["evidence_level"] == "L0"
+    stopped = run_all_sequence(
+        {"connect": lambda: {"ok": True}},
+        should_stop=lambda: True)
+    assert stopped["stopped"] and stopped["done"] == 0
+
+
+def test_server_run_all_surface_and_manual_takeover():
+    srv = _server()
+    for needle in ("Run All Tests", "/run-all", "runAllStop",
+                   "Resume Auto", "manual tap/key karoge to auto"):
+        assert needle in srv.PAGE, needle
+    info = srv.session_info()
+    assert info["run_all"]["running"] is False
+    # manual takeover pauses a running Run All (no device needed)
+    srv._state["run_all"] = {"running": True, "paused": False,
+                             "steps": [], "summary": None}
+    srv._run_all_stop.clear(); srv._run_all_pause.clear()
+    srv._manual_takeover("tap")
+    assert srv._state["run_all"]["paused"] is True
+    assert srv._run_all_pause.is_set()
+    assert srv.session_info()["events"][-1]["source"] == "user"
+    assert srv.do_run_all_resume()["ok"]
+    assert srv._state["run_all"]["paused"] is False
+    srv._state["run_all"]["running"] = False
