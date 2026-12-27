@@ -167,14 +167,16 @@ if [ "$WITH_EMULATOR" = "1" ]; then
     echo "Creating AVD $AVD_NAME (pixel_5, Android 11/API 30)..."
     echo no | "$AVD_MANAGER" create avd -n "$AVD_NAME" -k "$SYSTEM_IMAGE" -d pixel_5 --force
   fi
-  # Emulator resources: user khud choose kare RAM/cores (minimum 3 GB / 2).
+  # Emulator resources: user khud choose kare RAM/cores (minimum 2 GB / 1,
+  # recommended 3 GB / 2, max user ki marzi host reserve tak).
   # Host RAM/cores dikha kar poochta hai; choice ~/.dynahook/config.json
   # mein save hoti hai aur AVD config.ini (hw.ramSize/hw.cpu.ncore) set
-  # ho jata hai. Non-interactive install par defaults (3 GB / 2 cores).
+  # ho jata hai. Non-interactive install par defaults (3 GB / 2 cores recommended).
   echo
-  echo "Emulator resources setup (minimum: 3 GB RAM, 2 processors/cores)"
-  echo "VMware note: Kali VM ko kam az kam 8 GB RAM + 4 processors do taake"
-  echo "emulator ko 3 GB RAM + 2 cores mil sakein (VM Settings, VM band karke)."
+  echo "Emulator resources setup (minimum: 2 GB RAM, 1 processor/core; recommended: 3 GB, 2 cores; max: tumhari marzi)"
+  echo "Note: 2 GB / 1 core par emulator slow chalega."
+  echo "VMware note: Kali VM ko kam az kam 4 GB RAM + 2 processors do (recommended 8 GB + 4) taake"
+  echo "emulator ko uski RAM/cores mil sakein (VM Settings, VM band karke)."
   if [ -t 0 ] && [ -t 1 ]; then
     "$PROJECT_DIR/.venv/bin/python" -c \
       "from dynahook.emulator import resolve_resources, apply_avd_config; r = resolve_resources(setup=True); apply_avd_config(r['ram_mb'], r['cores'])" \
