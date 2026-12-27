@@ -1,0 +1,37 @@
+# MobSF-style Dynamic Workflow — DynaHook apne tools se
+
+MobSF dynamic analysis Frida + Genymotion/Android Studio se karta hai.
+DynaHook **same workflow, apne tools** se karta hai — koi Frida nahi,
+koi ML nahi:
+
+| Step | MobSF | DynaHook (apna) |
+|---|---|---|
+| 1 Connect | Genymotion/Android Studio emulator | Apna Emulator Console, Pixel 5 Android 11 (`dynahook emulator`) |
+| 2 Install | adb install | adb install (console Install button) |
+| 3 Instrument | Frida server + scripts | Apna agent `libdynahook.so`, wrap.<pkg>/LD_PRELOAD early injection, hello protocol |
+| 4 Activity Tester | Exported activities launch | Apna AXML parser se exported activities, `am start` + screenshot har activity |
+| 5 API Monitor | Frida hooks (crypto/network/storage/webview) | Live events table, module filter, source-tagged (agent-hook vs adb-observed) |
+| 6 Explore | Manual + auto | Auto Explore (monkey) + manual tap/swipe/text, blocked par manual handoff |
+| 7 Report | HTML/PDF export | Export Report HTML/JSON console se, screenshots gallery sath |
+
+## Chalao
+
+```bash
+dynahook emulator --apk app.apk     # console http://127.0.0.1:8765
+# console mein: Install -> Inject Agent + Hello -> Activity Tester
+# -> API Monitor filter -> Auto/Manual Explore -> Export Report
+
+dynahook activity-test --apk app.apk --list-only   # exported activities
+dynahook activity-test --apk app.apk               # launch + screenshots
+```
+
+## Sach / honest limits
+
+- Agent hello on-device proven hai (P1, AndroGoat/allsafe matrix).
+- Native GOT/SSL hooks (P2) aur Java ART hooks (P3) abhi on-device
+  proven nahi; crypto/network/storage/webview hook specs tayyar hain
+  (`hooks/*.yml`) lekin API Monitor events abhi zyada tar
+  adb-observed/user/trigger/activity-tester hain — har event par
+  source likha hota hai. **Frida parity claim nahi hai.**
+- Evidence L1 hello par; L2/L3 sirf asal runtime evidence par.
+- AMASA Index findings score honay tak N/A, zero nahi.
