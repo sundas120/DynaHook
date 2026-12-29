@@ -4,7 +4,7 @@ on a slow/offline network, adb discovery must agree across commands,
 import os, pathlib, subprocess, sys
 sys.path.insert(0, str(pathlib.Path(__file__).parent.parent))
 from dynahook import cli, update as U
-from dynahook.device import adb, find_adb
+from dynahook.device import adb, find_adb, find_ndk
 
 
 class P:
@@ -54,6 +54,28 @@ def test_find_adb_in_sdk_layout(tmp_path):
     exe.chmod(0o755)
     env = {"ANDROID_SDK_ROOT": str(tmp_path / "sdk")}
     assert find_adb(env=env, home=tmp_path / "nohome") == str(exe)
+
+
+def test_find_ndk_in_sdk_layouts(tmp_path):
+    # sdkmanager layout: <sdk>/ndk/<version>/ndk-build
+    ndk = tmp_path / "sdk" / "ndk" / "26.3.11579264"
+    ndk.mkdir(parents=True)
+    (ndk / "ndk-build").write_text("#!/bin/sh\n")
+    env = {"ANDROID_SDK_ROOT": str(tmp_path / "sdk")}
+    assert find_ndk(env=env, home=tmp_path / "nohome") == str(ndk)
+    # manual unzip layout: <sdk>/android-ndk-r26d/ndk-build
+    ndk2 = tmp_path / "sdk2" / "android-ndk-r26d"
+    ndk2.mkdir(parents=True)
+    (ndk2 / "ndk-build").write_text("#!/bin/sh\n")
+    env2 = {"ANDROID_HOME": str(tmp_path / "sdk2")}
+    assert find_ndk(env=env2, home=tmp_path / "nohome") == str(ndk2)
+    # env var still wins, empty folder never counts
+    assert find_ndk(env={"ANDROID_NDK_HOME": str(ndk2)},
+                    home=tmp_path / "nohome") == str(ndk2)
+    empty = tmp_path / "sdk3" / "ndk" / "26.0.0"
+    empty.mkdir(parents=True)
+    assert find_ndk(env={"ANDROID_SDK_ROOT": str(tmp_path / "sdk3")},
+                    home=tmp_path / "nohome") is None
 
 
 def test_adb_timeout_returns_error_not_raise(monkeypatch):
